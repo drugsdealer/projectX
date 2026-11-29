@@ -110,6 +110,7 @@ export const SUBCATEGORY_PARENT: Record<string, string> = {
   beanies: "headwear",
   hats: "headwear",
   fragrances: "fragrance",
+  advent: "cosmetics",
 };
 
 const SUBCATEGORY_ALIASES: Record<string, string> = {
@@ -230,6 +231,12 @@ const SUBCATEGORY_ALIASES: Record<string, string> = {
   perfumery: "fragrances",
   fragrance: "fragrances",
   fragrances: "fragrances",
+  advent: "advent",
+  "advent-calendar": "advent",
+  "advent-calendars": "advent",
+  "адвент": "advent",
+  "адвент-календарь": "advent",
+  "адвент-календари": "advent",
 };
 
 const INFER_RULES: Array<{ slug: string; parent: string; rx: RegExp }> = [
@@ -283,6 +290,7 @@ const INFER_RULES: Array<{ slug: string; parent: string; rx: RegExp }> = [
   { slug: "caps", parent: "headwear", rx: /(кепк|бейсболк|cap\b)/i },
   { slug: "beanies", parent: "headwear", rx: /(шапк|beanie)/i },
   { slug: "hats", parent: "headwear", rx: /(панам|шляп|hat\b|bucket)/i },
+  { slug: "advent", parent: "cosmetics", rx: /(адвент|advent)/i },
   { slug: "fragrances", parent: "fragrance", rx: /(парфюм|духи|туалетн.*вод|eau\s*de|edp|edt|perfume|fragrance|аромат)/i },
 ];
 

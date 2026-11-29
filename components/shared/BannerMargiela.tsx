@@ -13,11 +13,13 @@ const ikLoader = ({ src, width, quality }: ImageLoaderProps) =>
   getOptimizedImageUrl(src, { width, quality: quality ?? 72 });
 import BeautyHeroSlide from '@/components/promos/beauty/BeautyHeroSlide';
 import { BEAUTY_PROMO, formatRub, isBeautyPromoActive } from '@/lib/promo-beauty';
+import AdventHeroSlide from '@/components/promos/advent/AdventHeroSlide';
+import { ADVENT_PROMO, isAdventPromoActive } from '@/lib/promo-advent';
 
 type Slide = {
   id: string;
   // Свой фон-компонент вместо фото/видео
-  custom?: 'beauty';
+  custom?: 'beauty' | 'advent';
   // Image slide
   src?: string;
   // Video slide
@@ -40,6 +42,23 @@ type Slide = {
 const BEAUTY_BRAND_LINE = BEAUTY_PROMO.brands.map((b) => b.name).join(' & ');
 
 const SLIDES: Slide[] = [
+  // Новогодние адвент-календари — слайд пропадает сам после ADVENT_PROMO.endsAt.
+  ...(isAdventPromoActive()
+    ? [
+        {
+          id: 'advent',
+          custom: 'advent' as const,
+          durationMs: 8000,
+          alt: 'Адвент-календари Diptyque, Dior, Acqua di Parma, L’Occitane и Clarins',
+          eyebrow: `Новый год / ${ADVENT_PROMO.delivery}`,
+          title: 'Адвент-',
+          mutedTitle: 'календари',
+          text: 'Diptyque, Dior, Acqua di Parma, L’Occitane и Clarins — оригинальные новогодние календари. Сделаем очень быструю доставку, чтобы подарок успел к празднику.',
+          cta: { label: 'Выбрать календарь', href: ADVENT_PROMO.path },
+          align: 'left' as const,
+        },
+      ]
+    : []),
   {
     id: 'maison-margiela',
     src: 'https://ik.imagekit.io/qowmy92ny/stage/products/gallery/Tabi_HeroBanner_16x9.jpg',
@@ -124,6 +143,7 @@ function SlideBackground({ slide, priority }: { slide: Slide; priority: boolean 
   };
 
   if (slide.custom === 'beauty') return <BeautyHeroSlide priority={priority} />;
+  if (slide.custom === 'advent') return <AdventHeroSlide priority={priority} />;
 
   if (slide.videoSrc) {
     const rawSrc = isMobile && slide.videoSrcMobile ? slide.videoSrcMobile : slide.videoSrc;

@@ -137,6 +137,7 @@ const SUBCATEGORY_OPTIONS: { slug: string; label: string }[] = [
   { slug: 'caps', label: 'Кепки' },
   { slug: 'beanies', label: 'Шапки' },
   { slug: 'hats', label: 'Панамы/Шляпы' },
+  { slug: 'advent', label: 'Адвент-календари' },
   { slug: 'fragrances', label: 'Парфюмерия (общее)' },
   { slug: 'parfum', label: 'Духи (Extrait de Parfum)' },
   { slug: 'eau-de-parfum', label: 'Парфюмерная вода' },

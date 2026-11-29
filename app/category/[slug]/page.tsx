@@ -213,6 +213,7 @@ function prettyCategoryTitle(raw: string) {
     beanies: 'Шапки',
     hat: 'Головной убор',
     hats: 'Головные уборы',
+    advent: 'Адвент-календари',
   };
   if (dict[key]) return dict[key];
   return capitalizeFirst(base);
@@ -313,6 +314,7 @@ export default async function CategoryPage({
     glasses: ['glass', 'glasses'],
     tracksuits: ['tracksuit', 'tracksuits'],
     polo: ['polo'],
+    advent: ['advent'],
   };
 
   const PARENT_CATEGORIES: Record<string, string[]> = {

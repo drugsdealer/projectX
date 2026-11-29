@@ -24,6 +24,8 @@ import GentleMonsterBanner from "@/components/home/promos/GentleMonsterBanner";
 import StoneIslandBanner from "@/components/promos/StoneIslandBanner";
 import BeautyWeekBanner from "@/components/promos/beauty/BeautyWeekBanner";
 import { BEAUTY_PROMO, beautyBrandOf, isBeautyPromoActive } from "@/lib/promo-beauty";
+import AdventShelf, { type AdventShelfItem } from "@/components/promos/advent/AdventShelf";
+import { isAdventItem, isAdventPromoActive } from "@/lib/promo-advent";
 import { RepeatViewedSection } from "@/components/home/ForYouFeed";
 import BrandSpotlightCard from "@/components/home/BrandSpotlightCard";
 import { Sparkles } from "lucide-react";
@@ -1067,6 +1069,28 @@ export default function Home({
     }
     return rows;
   }, [products, extractBrand]);
+
+  // Новогодние адвент-календари — лента в ленте главной (пропадает после ADVENT_PROMO.endsAt).
+  const adventItems = useMemo<AdventShelfItem[]>(() => {
+    if (!isAdventPromoActive()) return [];
+    const seen = new Set<number>();
+    const rows: AdventShelfItem[] = [];
+    for (const item of products) {
+      if (!isAdventItem(item)) continue;
+      const id = Number(item?.id);
+      if (!Number.isFinite(id) || id <= 0 || seen.has(id)) continue;
+      seen.add(id);
+      rows.push({
+        id,
+        name: String(item?.name || ""),
+        brandName: String(item?.brandName || item?.brand || ""),
+        price: Number(item?.price) > 0 ? Number(item.price) : null,
+        imageUrl: Array.isArray(item?.images) && item.images.length ? String(item.images[0]) : (item?.imageUrl ? String(item.imageUrl) : null),
+      });
+    }
+    // сначала доступные по цене — так лента выглядит приветливее
+    return rows.sort((a, b) => (a.price ?? 0) - (b.price ?? 0)).slice(0, 12);
+  }, [products]);
 
   const youMayLikeItems = useMemo(() => {
     const rankedBrandIds = new Map<number, number>();
@@ -2266,6 +2290,11 @@ export default function Home({
                           <CmsPromoBlock promo={promo} items={cmsPromoItemsById[promo.id] || []} />
                         </div>
                       ))}
+                      {sectionIndex === 1 && adventItems.length > 0 && (
+                        <div className="px-3 sm:px-0">
+                          <AdventShelf items={adventItems} />
+                        </div>
+                      )}
                       {sectionIndex === 1 && gentleMonsterItems.length > 0 && (
                         <div className="px-3 sm:px-0">
                           <GentleMonsterBanner products={gentleMonsterItems} />
