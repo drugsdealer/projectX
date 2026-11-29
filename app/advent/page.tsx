@@ -10,10 +10,10 @@ export const revalidate = 300;
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://stagestore.app";
 const URL_PATH = ADVENT_PROMO.path;
-const OG_IMAGE = "https://ik.imagekit.io/qowmy92ny/stage/products/gallery/diptyque-2025_2_sEgayBkzG.jpg?tr=w-1200,h-630,c-at_max,f-jpg";
-const TITLE = "Адвент-календари Diptyque, Dior, Acqua di Parma, L’Occitane — купить оригинал";
+const OG_IMAGE = "https://ik.imagekit.io/qowmy92ny/stage/products/gallery/loccitane-2025_2_ZYcEejgJe.jpg?tr=w-1200,h-630,c-at_max,f-jpg";
+const TITLE = "Адвент-календари 2025 — купить оригинал с быстрой доставкой";
 const DESCRIPTION =
-  "Новогодние адвент-календари Diptyque, Dior, Acqua di Parma, L’Occitane и Clarins. Только оригинал, очень быстрая доставка по России, по Москве — бесплатно.";
+  "Новогодние адвент-календари любимых брендов. Только оригинал, очень быстрая доставка по России, по Москве — бесплатно.";
 
 export const metadata: Metadata = {
   title: TITLE,

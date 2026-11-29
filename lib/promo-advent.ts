@@ -18,8 +18,8 @@ export const ADVENT_PROMO = {
   deliveryNote: "Привезём как можно быстрее, чтобы подарок успел к празднику",
   /** Фото для баннера и обложки страницы (наш ImageKit). */
   heroPhotos: [
-    "https://ik.imagekit.io/qowmy92ny/stage/products/gallery/diptyque-2025_2_sEgayBkzG.jpg",
-    "https://ik.imagekit.io/qowmy92ny/stage/products/gallery/acqua-di-parma_2_Q20GsU805.jpg",
+    "https://ik.imagekit.io/qowmy92ny/stage/products/gallery/loccitane-2025_1_0_8FmYXub.jpg",
+    "https://ik.imagekit.io/qowmy92ny/stage/products/gallery/clarins-2025_2_zo_BOyMvV.jpg",
     "https://ik.imagekit.io/qowmy92ny/stage/products/gallery/loccitane-2025_2_ZYcEejgJe.jpg",
   ],
 } as const;

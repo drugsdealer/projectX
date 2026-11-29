@@ -62,7 +62,7 @@ export default function AdventClient({ items }: { items: AdventItem[] }) {
               <span style={{ color: C.gold }}>календари</span>
             </h1>
             <p className="mt-4 max-w-[520px] text-[16px] leading-[24px] text-white/80 sm:text-[17px]">
-              Diptyque, Dior, Acqua di Parma, L’Occitane и Clarins — окошко за окошком до самого праздника.
+              Оригинальные календари любимых брендов — окошко за окошком до самого праздника.
               Отличный подарок близким и себе.
             </p>
             <div className="mt-6 flex flex-wrap items-center gap-2.5">
