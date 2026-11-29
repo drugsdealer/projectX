@@ -30,11 +30,11 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
-async function loadItems(): Promise<AdventItem[]> {
+async function loadItems(where: Record<string, unknown>, label: string): Promise<AdventItem[]> {
   const rows = await withDbRetry(
     () =>
       prisma.product.findMany({
-        where: { deletedAt: null, available: true, subcategory: ADVENT_PROMO.subcategory },
+        where: { deletedAt: null, available: true, ...where },
         orderBy: [{ price: "asc" }, { id: "desc" }],
         select: {
           id: true,
@@ -47,7 +47,7 @@ async function loadItems(): Promise<AdventItem[]> {
           Brand: { select: { name: true } },
         },
       }),
-    { retries: 2, timeoutMs: 10000, label: "advent products" }
+    { retries: 2, timeoutMs: 10000, label }
   ).catch(() => []);
 
   return rows.map((p) => {
@@ -67,7 +67,11 @@ async function loadItems(): Promise<AdventItem[]> {
 }
 
 export default async function AdventPage() {
-  const items = await loadItems();
+  const [items, gifts] = await Promise.all([
+    loadItems({ subcategory: ADVENT_PROMO.subcategory }, "advent products"),
+    loadItems({ badge: ADVENT_PROMO.giftBadge, NOT: { subcategory: ADVENT_PROMO.subcategory } }, "advent gifts"),
+  ]);
+  const all = [...items, ...gifts];
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
@@ -75,14 +79,14 @@ export default async function AdventPage() {
     url: `${SITE_URL}${URL_PATH}`,
     mainEntity: {
       "@type": "ItemList",
-      numberOfItems: items.length,
-      itemListElement: items.map((it, i) => ({ "@type": "ListItem", position: i + 1, url: `${SITE_URL}${it.href}`, name: it.name })),
+      numberOfItems: all.length,
+      itemListElement: all.map((it, i) => ({ "@type": "ListItem", position: i + 1, url: `${SITE_URL}${it.href}`, name: it.name })),
     },
   };
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }} />
-      <AdventClient items={items} />
+      <AdventClient items={items} gifts={gifts} />
     </>
   );
 }

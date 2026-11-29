@@ -36,7 +36,7 @@ const POLAROIDS = [
 // узор из звёздочек для светлого фона
 const STARS_BG = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='%23E2BC72' fill-opacity='.28'%3E%3Cpath d='M20 14l1.6 4.4L26 20l-4.4 1.6L20 26l-1.6-4.4L14 20l4.4-1.6z'/%3E%3Cpath d='M86 70l1.2 3.3 3.3 1.2-3.3 1.2L86 79l-1.2-3.3-3.3-1.2 3.3-1.2z'/%3E%3Ccircle cx='70' cy='22' r='1.4'/%3E%3Ccircle cx='30' cy='92' r='1.2'/%3E%3C/g%3E%3C/svg%3E")`;
 
-export default function AdventClient({ items }: { items: AdventItem[] }) {
+export default function AdventClient({ items, gifts = [] }: { items: AdventItem[]; gifts?: AdventItem[] }) {
   return (
     <main style={{ background: C.cream, color: C.ink }}>
       {/* ── Обложка ── */}
@@ -62,7 +62,7 @@ export default function AdventClient({ items }: { items: AdventItem[] }) {
               <span style={{ color: C.gold }}>календари</span>
             </h1>
             <p className="mt-4 max-w-[520px] text-[16px] leading-[24px] text-white/80 sm:text-[17px]">
-              Оригинальные календари любимых брендов — окошко за окошком до самого праздника.
+              YSL, Chanel, L’Occitane и Clarins — окошко за окошком до самого праздника.
               Отличный подарок близким и себе.
             </p>
             <div className="mt-6 flex flex-wrap items-center gap-2.5">
@@ -140,62 +140,16 @@ export default function AdventClient({ items }: { items: AdventItem[] }) {
           {items.length === 0 ? (
             <p className="mt-6 text-[15px] text-black/60">Календари скоро появятся — загляните чуть позже.</p>
           ) : (
-            <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3">
-              {items.map((it) => (
-                <Link
-                  key={it.id}
-                  href={it.href}
-                  className="group relative flex flex-col overflow-hidden rounded-[20px] bg-white shadow-[0_10px_30px_rgba(27,20,16,.08)] transition-shadow hover:shadow-[0_16px_40px_rgba(27,20,16,.14)]"
-                >
-                  <div className="relative aspect-square overflow-hidden bg-white">
-                    {it.images[0] && (
-                      <Image
-                        src={it.images[0]}
-                        loader={ikLoader}
-                        alt={it.name}
-                        fill
-                        sizes="(max-width: 1024px) 48vw, 380px"
-                        className={`object-contain p-4 transition-all duration-500 ${it.images[1] ? "group-hover:opacity-0" : "group-hover:scale-[1.04]"}`}
-                      />
-                    )}
-                    {it.images[1] && (
-                      <Image
-                        src={it.images[1]}
-                        loader={ikLoader}
-                        alt=""
-                        fill
-                        sizes="(max-width: 1024px) 48vw, 380px"
-                        className="object-cover opacity-0 transition-opacity duration-500 group-hover:opacity-100"
-                      />
-                    )}
-                    <span
-                      className="absolute left-3 top-3 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-[.1em]"
-                      style={{ background: C.berry, color: C.cream }}
-                    >
-                      Адвент
-                    </span>
-                  </div>
-                  <div className="flex flex-1 flex-col px-3.5 pb-4 pt-3 sm:px-5">
-                    <div className="text-[11px] font-semibold uppercase tracking-[.1em]" style={{ color: C.pine }}>
-                      {it.brandName}
-                    </div>
-                    <div className="mt-1 line-clamp-2 text-[14px] font-semibold leading-[19px] sm:text-[16px] sm:leading-[22px]">{it.name}</div>
-                    {it.inside && <div className="mt-1.5 hidden line-clamp-2 text-[13px] leading-[18px] text-black/55 sm:block">{it.inside}</div>}
-                    <div className="mt-auto flex items-end justify-between gap-2 pt-3">
-                      <div>
-                        {it.oldPrice && <div className="text-[12px] text-black/40 line-through">{rub(it.oldPrice)}</div>}
-                        <div className="text-[17px] font-bold sm:text-[19px]">{rub(it.price)}</div>
-                      </div>
-                      <span
-                        className="hidden rounded-full px-4 py-2 text-[13px] font-bold transition-colors sm:inline-flex"
-                        style={{ background: C.pine, color: C.cream }}
-                      >
-                        Подробнее
-                      </span>
-                    </div>
-                  </div>
-                </Link>
-              ))}
+            <ItemGrid items={items} badge="Адвент" />
+          )}
+
+          {gifts.length > 0 && (
+            <div className="mt-14">
+              <div className="flex items-end justify-between gap-4">
+                <h2 className="text-[28px] font-bold leading-tight sm:text-[36px]">Новогодние подарки</h2>
+                <span className="hidden text-[14px] text-black/50 sm:block">Лимитированные праздничные выпуски</span>
+              </div>
+              <ItemGrid items={gifts} badge="Подарок" />
             </div>
           )}
 
@@ -209,7 +163,7 @@ export default function AdventClient({ items }: { items: AdventItem[] }) {
               <div>
                 <div className="text-[22px] font-bold leading-tight sm:text-[26px]">Нужен календарь другого бренда?</div>
                 <p className="mt-1.5 max-w-[560px] text-[14px] leading-[20px] text-white/75 sm:text-[15px]">
-                  Maison Margiela, Jo Malone, Le Labo, Chanel — напишите нам, найдём и привезём оригинал.
+                  Maison Margiela, Jo Malone, Le Labo, Tom Ford — напишите нам, найдём и привезём оригинал.
                 </p>
               </div>
               <a
@@ -226,5 +180,67 @@ export default function AdventClient({ items }: { items: AdventItem[] }) {
         </div>
       </section>
     </main>
+  );
+}
+
+function ItemGrid({ items, badge }: { items: AdventItem[]; badge: string }) {
+  return (
+    <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3">
+      {items.map((it) => (
+        <Link
+          key={it.id}
+          href={it.href}
+          className="group relative flex flex-col overflow-hidden rounded-[20px] bg-white shadow-[0_10px_30px_rgba(27,20,16,.08)] transition-shadow hover:shadow-[0_16px_40px_rgba(27,20,16,.14)]"
+        >
+          <div className="relative aspect-square overflow-hidden bg-white">
+            {it.images[0] && (
+              <Image
+                src={it.images[0]}
+                loader={ikLoader}
+                alt={it.name}
+                fill
+                sizes="(max-width: 1024px) 48vw, 380px"
+                className={`object-contain p-4 transition-all duration-500 ${it.images[1] ? "group-hover:opacity-0" : "group-hover:scale-[1.04]"}`}
+              />
+            )}
+            {it.images[1] && (
+              <Image
+                src={it.images[1]}
+                loader={ikLoader}
+                alt=""
+                fill
+                sizes="(max-width: 1024px) 48vw, 380px"
+                className="object-cover opacity-0 transition-opacity duration-500 group-hover:opacity-100"
+              />
+            )}
+            <span
+              className="absolute left-3 top-3 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-[.1em]"
+              style={{ background: C.berry, color: C.cream }}
+            >
+              {badge}
+            </span>
+          </div>
+          <div className="flex flex-1 flex-col px-3.5 pb-4 pt-3 sm:px-5">
+            <div className="text-[11px] font-semibold uppercase tracking-[.1em]" style={{ color: C.pine }}>
+              {it.brandName}
+            </div>
+            <div className="mt-1 line-clamp-2 text-[14px] font-semibold leading-[19px] sm:text-[16px] sm:leading-[22px]">{it.name}</div>
+            {it.inside && <div className="mt-1.5 hidden line-clamp-2 text-[13px] leading-[18px] text-black/55 sm:block">{it.inside}</div>}
+            <div className="mt-auto flex items-end justify-between gap-2 pt-3">
+              <div>
+                {it.oldPrice && <div className="text-[12px] text-black/40 line-through">{rub(it.oldPrice)}</div>}
+                <div className="text-[17px] font-bold sm:text-[19px]">{rub(it.price)}</div>
+              </div>
+              <span
+                className="hidden rounded-full px-4 py-2 text-[13px] font-bold transition-colors sm:inline-flex"
+                style={{ background: C.pine, color: C.cream }}
+              >
+                Подробнее
+              </span>
+            </div>
+          </div>
+        </Link>
+      ))}
+    </div>
   );
 }

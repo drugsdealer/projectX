@@ -10,6 +10,8 @@
 export const ADVENT_PROMO = {
   path: "/advent",
   subcategory: "advent",
+  /** Пометка (badge) товаров для раздела «Новогодние подарки» на странице — ставится в админке. */
+  giftBadge: "Новогодний подарок",
   title: "Адвент-календари",
   /** До какого дня (включительно, по Москве) показывать баннер и ленту на главной. */
   endsAt: "2027-01-10",
@@ -18,9 +20,9 @@ export const ADVENT_PROMO = {
   deliveryNote: "Привезём как можно быстрее, чтобы подарок успел к празднику",
   /** Фото для баннера и обложки страницы (наш ImageKit). */
   heroPhotos: [
-    "https://ik.imagekit.io/qowmy92ny/stage/products/gallery/loccitane-2025_1_0_8FmYXub.jpg",
-    "https://ik.imagekit.io/qowmy92ny/stage/products/gallery/clarins-2025_2_zo_BOyMvV.jpg",
-    "https://ik.imagekit.io/qowmy92ny/stage/products/gallery/loccitane-2025_2_ZYcEejgJe.jpg",
+    "https://ik.imagekit.io/qowmy92ny/stage/products/gallery/chanel-2025_1_zyIeVOgc5.jpg",
+    "https://ik.imagekit.io/qowmy92ny/stage/products/gallery/dior-jadore-montaigne-2026_1_kp15F82e-.jpg",
+    "https://ik.imagekit.io/qowmy92ny/stage/products/gallery/ysl-2025_2__3WJP00WC.jpg",
   ],
 } as const;
 
