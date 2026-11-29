@@ -62,7 +62,7 @@ export default function AdventClient({ items, gifts = [] }: { items: AdventItem[
               <span style={{ color: C.gold }}>календари</span>
             </h1>
             <p className="mt-4 max-w-[520px] text-[16px] leading-[24px] text-white/80 sm:text-[17px]">
-              YSL, Chanel, L’Occitane и Clarins — окошко за окошком до самого праздника.
+              Dior, Chanel, YSL, Valentino, Maison Margiela и другие — окошко за окошком до самого праздника.
               Отличный подарок близким и себе.
             </p>
             <div className="mt-6 flex flex-wrap items-center gap-2.5">
@@ -163,7 +163,7 @@ export default function AdventClient({ items, gifts = [] }: { items: AdventItem[
               <div>
                 <div className="text-[22px] font-bold leading-tight sm:text-[26px]">Нужен календарь другого бренда?</div>
                 <p className="mt-1.5 max-w-[560px] text-[14px] leading-[20px] text-white/75 sm:text-[15px]">
-                  Maison Margiela, Jo Malone, Le Labo, Tom Ford — напишите нам, найдём и привезём оригинал.
+                  Jo Malone, Le Labo, Tom Ford, Byredo — напишите нам, найдём и привезём оригинал.
                 </p>
               </div>
               <a

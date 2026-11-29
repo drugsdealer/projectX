@@ -53,7 +53,7 @@ const SLIDES: Slide[] = [
           eyebrow: `Новый год / ${ADVENT_PROMO.delivery}`,
           title: 'Адвент-',
           mutedTitle: 'календари',
-          text: 'YSL, Chanel, L’Occitane и Clarins — оригинальные новогодние календари и подарки. Сделаем очень быструю доставку, чтобы подарок успел к празднику.',
+          text: 'Dior, Chanel, YSL, Valentino, Maison Margiela и другие — оригинальные новогодние календари и подарки. Сделаем очень быструю доставку, чтобы подарок успел к празднику.',
           cta: { label: 'Выбрать календарь', href: ADVENT_PROMO.path },
           align: 'left' as const,
         },
