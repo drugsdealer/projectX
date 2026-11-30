@@ -281,11 +281,11 @@ export function AdventDoor({
   const [isOpen, setIsOpen] = useState(false);
   useMotionValueEvent(p, "change", (v) => setIsOpen(v > 0.82));
 
-  const leftY = useTransform(p, [0, 1], [0, -96]);
-  const rightY = useTransform(p, [0, 1], [0, 96]);
-  const dblL = useTransform(p, [0, 1], [0, -100]);
-  const dblR = useTransform(p, [0, 1], [0, 100]);
-  const hatchX = useTransform(p, [0, 1], [0, 96]);
+  const leftY = useTransform(p, [0, 1], [0, -86]);
+  const rightY = useTransform(p, [0, 1], [0, 86]);
+  const dblL = useTransform(p, [0, 1], [0, -86]);
+  const dblR = useTransform(p, [0, 1], [0, 86]);
+  const hatchX = useTransform(p, [0, 1], [0, 86]);
   const rollY = useTransform(p, [0, 1], ["0%", "-100%"]);
   // крышка подарка приподнимается, чуть поворачивается и тает — не залезая на соседние окошки
   const lidY = useTransform(p, [0, 1], ["0%", "-16%"]);
