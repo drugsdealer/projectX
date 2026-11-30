@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import { reportClientProblem } from "@/lib/report-client";
+import { reloadOnceForChunkError } from "@/lib/chunk-reload";
 
 export default function GlobalError({
   error,
@@ -12,6 +13,8 @@ export default function GlobalError({
   reset: () => void;
 }) {
   useEffect(() => {
+    // Старые файлы после выкладки — тихо перезагружаем страницу на свежую версию.
+    if (reloadOnceForChunkError(error)) return;
     console.error("[GlobalError]", error);
     // С кодом (digest) — ошибка сервера, о ней уже сообщил instrumentation.ts.
     if (!error?.digest) reportClientProblem("page-crash", "Покупатель увидел «Что-то пошло не так»", error);

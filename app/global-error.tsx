@@ -3,6 +3,7 @@
 import * as Sentry from "@sentry/nextjs";
 import { useEffect } from "react";
 import { reportClientProblem } from "@/lib/report-client";
+import { reloadOnceForChunkError } from "@/lib/chunk-reload";
 
 export default function GlobalError({
   error,
@@ -12,6 +13,8 @@ export default function GlobalError({
   reset: () => void;
 }) {
   useEffect(() => {
+    // Старые файлы после выкладки — тихо перезагружаем страницу на свежую версию.
+    if (reloadOnceForChunkError(error)) return;
     Sentry.captureException(error);
     // С кодом (digest) — ошибка сервера, о ней уже сообщил instrumentation.ts.
     if (!error?.digest) reportClientProblem("page-crash", "Сайт целиком не открылся («Что-то пошло не так»)", error);
