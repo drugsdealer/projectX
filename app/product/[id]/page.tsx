@@ -175,11 +175,14 @@ export default async function ProductPage({
                       name: "Stage Store",
                       url: SITE_URL,
                     },
+                    // Для Google: бесплатно — только Москва (курьер/самовывоз), около недели вместе со своей
+                    // авиадоставкой. По России — СДЭК, стоимость считает менеджер, поэтому тариф не указываем.
                     shippingDetails: {
                       "@type": "OfferShippingDetails",
                       shippingDestination: {
                         "@type": "DefinedRegion",
                         addressCountry: "RU",
+                        addressRegion: "MOW",
                       },
                       shippingRate: {
                         "@type": "MonetaryAmount",
@@ -191,13 +194,13 @@ export default async function ProductPage({
                         handlingTime: {
                           "@type": "QuantitativeValue",
                           minValue: 1,
-                          maxValue: 3,
+                          maxValue: 2,
                           unitCode: "DAY",
                         },
                         transitTime: {
                           "@type": "QuantitativeValue",
-                          minValue: 1,
-                          maxValue: 7,
+                          minValue: 3,
+                          maxValue: 6,
                           unitCode: "DAY",
                         },
                       },
