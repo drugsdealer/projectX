@@ -175,8 +175,8 @@ export default async function ProductPage({
                       name: "Stage Store",
                       url: SITE_URL,
                     },
-                    // Для Google: бесплатно — только Москва (курьер/самовывоз), около недели вместе со своей
-                    // авиадоставкой. По России — СДЭК, стоимость считает менеджер, поэтому тариф не указываем.
+                    // Для Google: бесплатно — только Москва (курьер/самовывоз), 7–14 дней (обычно около недели)
+                    // вместе со своей авиадоставкой. По России — СДЭК, стоимость считает менеджер, поэтому тариф не указываем.
                     shippingDetails: {
                       "@type": "OfferShippingDetails",
                       shippingDestination: {
@@ -199,8 +199,8 @@ export default async function ProductPage({
                         },
                         transitTime: {
                           "@type": "QuantitativeValue",
-                          minValue: 3,
-                          maxValue: 6,
+                          minValue: 6,
+                          maxValue: 12,
                           unitCode: "DAY",
                         },
                       },
