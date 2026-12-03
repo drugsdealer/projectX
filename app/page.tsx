@@ -10,26 +10,25 @@ const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://stagestore.app";
 export const revalidate = 60;
 
 export const metadata: Metadata = {
-  title: "Stage Store — брендовая одежда, обувь, Premium и Sale",
+  title: "Stage Store — оригинальная брендовая одежда и обувь",
   description:
-    "Stage Store — интернет-магазин оригинальной брендовой одежды, обуви, сумок, аксессуаров и парфюма. Premium коллекция, Sale и доставка по России.",
+    "Оригинальные кроссовки, одежда, сумки, парфюм и аксессуары известных брендов. Проверяем подлинность, быстро доставляем по Москве и всей России.",
   alternates: {
     canonical: SITE_URL,
   },
   openGraph: {
     type: "website",
     url: SITE_URL,
-    title: "Stage Store — брендовая одежда, обувь, Premium и Sale",
+    title: "Stage Store — оригинальная брендовая одежда и обувь",
     description:
-      "Оригинальная брендовая одежда, обувь и аксессуары. Premium коллекция, Sale, категории и доставка по России.",
-    images: [
-      {
-        url: "https://ik.imagekit.io/qowmy92ny/stage/products/gallery/Tabi_HeroBanner_16x9.jpg",
-        width: 1200,
-        height: 630,
-        alt: "Stage Store — Брендовая одежда и аксессуары",
-      },
-    ],
+      "Оригинальные кроссовки, одежда, сумки и парфюм известных брендов. Быстрая доставка по Москве и всей России.",
+    images: [{ url: "/og-cat.png", width: 600, height: 600, alt: "Stage Store — логотип с котом" }],
+  },
+  twitter: {
+    card: "summary",
+    title: "Stage Store — оригинальная брендовая одежда и обувь",
+    description: "Оригинальные кроссовки, одежда, сумки и парфюм известных брендов. Быстрая доставка по Москве и всей России.",
+    images: ["/og-cat.png"],
   },
 };
 
@@ -38,11 +37,11 @@ const homeJsonLd = {
   "@type": "WebPage",
   "@id": `${SITE_URL}/#homepage`,
   url: SITE_URL,
-  name: "Stage Store — брендовая одежда, обувь, Premium и Sale",
+  name: "Stage Store — оригинальная брендовая одежда и обувь",
   isPartOf: { "@id": `${SITE_URL}/#website` },
   about: { "@id": `${SITE_URL}/#organization` },
   description:
-    "Интернет-магазин оригинальной брендовой одежды, обуви и аксессуаров. Premium коллекция, Sale, кроссовки, куртки, сумки и парфюм с доставкой по России.",
+    "Интернет-магазин оригинальной брендовой одежды, обуви, сумок, парфюма и аксессуаров с доставкой по Москве и всей России.",
   hasPart: [
     { "@type": "CollectionPage", name: "Premium коллекция", url: `${SITE_URL}/premium` },
     { "@type": "CollectionPage", name: "Sale", url: `${SITE_URL}/sale` },

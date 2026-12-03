@@ -23,11 +23,11 @@ const SITE_LOGO_URL = `${SITE_URL}/ik/qowmy92ny/IMG_0363%20(1).PNG`;
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "Stage Store — брендовая одежда, обувь, Premium и Sale",
+    default: "Stage Store — оригинальная брендовая одежда и обувь",
     template: "%s | Stage Store",
   },
   description:
-    "Интернет-магазин оригинальной брендовой одежды, обуви, сумок, аксессуаров и парфюма. Premium коллекция, Sale, доставка по России.",
+    "Оригинальные кроссовки, одежда, сумки, парфюм и аксессуары известных брендов. Проверяем подлинность, быстро доставляем по Москве и всей России.",
   keywords: [
     "брендовая одежда",
     "оригинальная одежда",
@@ -51,24 +51,18 @@ export const metadata: Metadata = {
     locale: "ru_RU",
     url: SITE_URL,
     siteName: "Stage Store",
-    title: "Stage Store — брендовая одежда, обувь, Premium и Sale",
+    title: "Stage Store — оригинальная брендовая одежда и обувь",
     description:
-      "Оригинальная брендовая одежда, обувь и аксессуары. Premium коллекция, Sale и доставка по России.",
-    images: [
-      {
-        url: `${SITE_URL}/ik/qowmy92ny/stage/products/gallery/Tabi_HeroBanner_16x9.jpg`,
-        width: 1200,
-        height: 630,
-        alt: "Stage Store — Брендовая одежда и аксессуары",
-      },
-    ],
+      "Оригинальные кроссовки, одежда, сумки и парфюм известных брендов. Быстрая доставка по Москве и всей России.",
+    // Квадратный логотип с котом: в Telegram/VK ссылка выходит компактной, без огромной картинки
+    images: [{ url: "/og-cat.png", width: 600, height: 600, alt: "Stage Store — логотип с котом" }],
   },
   twitter: {
-    card: "summary_large_image",
-    title: "Stage Store — брендовая одежда, обувь, Premium и Sale",
+    card: "summary",
+    title: "Stage Store — оригинальная брендовая одежда и обувь",
     description:
-      "Оригинальная брендовая одежда, обувь, аксессуары, Premium коллекция и Sale.",
-    images: [`${SITE_URL}/ik/qowmy92ny/stage/products/gallery/Tabi_HeroBanner_16x9.jpg`],
+      "Оригинальные кроссовки, одежда, сумки и парфюм известных брендов. Быстрая доставка по Москве и всей России.",
+    images: ["/og-cat.png"],
   },
   robots: {
     index: true,
@@ -177,7 +171,7 @@ export default function RootLayout({
                   "@id": `${SITE_URL}/#website`,
                   url: SITE_URL,
                   name: "Stage Store",
-                  alternateName: "Stage Store — брендовая одежда, обувь, Premium и Sale",
+                  alternateName: "Stage Store — оригинальная брендовая одежда и обувь",
                   publisher: { "@id": `${SITE_URL}/#organization` },
                   inLanguage: "ru-RU",
                   // Строка поиска по сайту прямо в выдаче Google
