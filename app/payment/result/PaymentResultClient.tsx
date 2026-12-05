@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
 import { markPurchased } from "@/lib/user-behavior";
 import { canUseOptionalClientData } from "@/lib/privacy-consent";
+import { useUser } from "@/user/UserContext";
+import { COMPANY } from "@/lib/company";
 
 function formatOrderNumber(val: string | number | null | undefined) {
   if (val == null) return "STG-000000";
@@ -16,6 +18,9 @@ function formatOrderNumber(val: string | number | null | undefined) {
 export default function PaymentResultClient() {
   const search = useSearchParams();
   const router = useRouter();
+  const { user } = useUser();
+  // Гость (заказ без регистрации): раздела «Мои заказы» у него нет — показываем другие кнопки.
+  const hasAccount = Boolean(user && !(user as any).isGuest);
   const [status, setStatus] = useState<"success" | "failed" | "processing" | null>(null);
   const [checking, setChecking] = useState(false);
   const orderId = search.get("orderId") || "";
@@ -180,12 +185,23 @@ export default function PaymentResultClient() {
             Повторно платить не нужно.
           </p>
           <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:justify-center">
-            <button
-              onClick={() => router.push("/user?tab=orders")}
-              className="rounded-xl bg-black px-5 py-2.5 font-semibold text-white"
-            >
-              Мои заказы
-            </button>
+            {hasAccount ? (
+              <button
+                onClick={() => router.push("/user?tab=orders")}
+                className="rounded-xl bg-black px-5 py-2.5 font-semibold text-white"
+              >
+                Мои заказы
+              </button>
+            ) : (
+              <a
+                href={COMPANY.telegramUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rounded-xl bg-black px-5 py-2.5 font-semibold text-white"
+              >
+                Написать в Telegram
+              </a>
+            )}
             <Link href="/" className="rounded-xl border border-gray-200 px-5 py-2.5 text-sm font-semibold">
               На главную
             </Link>
@@ -258,23 +274,50 @@ export default function PaymentResultClient() {
               Номер заказа: <span className="font-extrabold">{orderLabel}</span>
             </div>
           )}
+          {isSuccess && !hasAccount && (
+            <p className="mx-auto max-w-md text-sm leading-relaxed text-gray-500">
+              Мы свяжемся с вами, чтобы договориться о получении. Чек придёт на почту.
+              Сохраните номер заказа — по нему ответим на любой вопрос.
+            </p>
+          )}
         </div>
 
         <div className="relative z-10 mt-6 flex flex-col sm:flex-row gap-3 justify-center">
           {isSuccess ? (
             <>
-              <button
-                onClick={() => router.push("/user?tab=orders")}
-                className="px-5 py-2.5 rounded-xl bg-black text-white font-semibold shadow-lg shadow-black/20 hover:-translate-y-0.5 transition"
-              >
-                Перейти к заказам
-              </button>
-              <Link
-                href="/"
-                className="px-5 py-2.5 rounded-xl border border-gray-200 text-sm font-semibold hover:border-black/40 transition"
-              >
-                На главную
-              </Link>
+              {hasAccount ? (
+                <>
+                  <button
+                    onClick={() => router.push("/user?tab=orders")}
+                    className="px-5 py-2.5 rounded-xl bg-black text-white font-semibold shadow-lg shadow-black/20 hover:-translate-y-0.5 transition"
+                  >
+                    Перейти к заказам
+                  </button>
+                  <Link
+                    href="/"
+                    className="px-5 py-2.5 rounded-xl border border-gray-200 text-sm font-semibold hover:border-black/40 transition"
+                  >
+                    На главную
+                  </Link>
+                </>
+              ) : (
+                <>
+                  <Link
+                    href="/"
+                    className="px-5 py-2.5 rounded-xl bg-black text-white font-semibold shadow-lg shadow-black/20 hover:-translate-y-0.5 transition"
+                  >
+                    Продолжить покупки
+                  </Link>
+                  <a
+                    href={COMPANY.telegramUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-5 py-2.5 rounded-xl border border-gray-200 text-sm font-semibold hover:border-black/40 transition"
+                  >
+                    Вопрос по заказу — Telegram
+                  </a>
+                </>
+              )}
             </>
           ) : (
             <>

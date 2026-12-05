@@ -4,6 +4,15 @@ import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useUser } from "@/user/UserContext";
 
+// Куда вернуть после входа: ?next=/cart (из оформления заказа). Только пути внутри сайта.
+function safeNextPath(): string {
+  try {
+    const next = new URLSearchParams(window.location.search).get("next") || "";
+    if (next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\")) return next;
+  } catch {}
+  return "/user";
+}
+
 export default function LoginPage() {
   const router = useRouter();
   const { refresh } = useUser();
@@ -20,7 +29,7 @@ export default function LoginPage() {
         const r = await fetch("/api/auth/me", { cache: "no-store" });
         const d = await r.json().catch(() => ({}));
         if (!cancelled && d?.user) {
-          router.replace("/user");
+          router.replace(safeNextPath());
         }
       } catch {}
     })();
@@ -63,7 +72,7 @@ export default function LoginPage() {
       try { window.dispatchEvent(new Event("auth:changed")); } catch {}
       // Full page reload ensures middleware sees the fresh session cookie.
       // router.push() does soft navigation which races with cookie being set.
-      window.location.href = "/user";
+      window.location.href = safeNextPath();
     } catch {
       setErr("Не удалось выполнить вход (таймаут или ошибка сети). Попробуйте позже.");
     } finally {

@@ -15,8 +15,12 @@ export default function SupportWidget() {
   // На premium-страницах уже есть консьерж — не дублируем виджет поддержки.
   if (pathname?.startsWith("/premium") || pathname?.startsWith("/concierge")) return null;
 
+  // На телефоне у страницы товара и корзины внизу панель «В корзину» / «Оформить» —
+  // поднимаем кнопку чата выше, чтобы она не закрывала кнопку покупки.
+  const hasBuyBar = pathname?.startsWith("/product/") || pathname === "/cart";
+
   return (
-    <div className="fixed right-4 bottom-20 sm:right-6 sm:bottom-6 z-[900] flex flex-col items-end gap-3 pointer-events-none">
+    <div className={`fixed right-4 ${hasBuyBar ? "bottom-28" : "bottom-20"} sm:right-6 sm:bottom-6 z-[900] flex flex-col items-end gap-3 pointer-events-none`}>
       {/* Popover-карточка */}
       <AnimatePresence>
         {open && (
@@ -66,7 +70,7 @@ export default function SupportWidget() {
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-label={open ? "Закрыть поддержку" : "Открыть поддержку"}
-        className="pointer-events-auto grid h-14 w-14 place-items-center rounded-full bg-black text-white shadow-[0_10px_30px_rgba(0,0,0,0.3)] transition hover:-translate-y-0.5 active:scale-95"
+        className="pointer-events-auto grid h-12 w-12 sm:h-14 sm:w-14 place-items-center rounded-full bg-black text-white shadow-[0_10px_30px_rgba(0,0,0,0.3)] transition hover:-translate-y-0.5 active:scale-95"
       >
         <AnimatePresence mode="wait" initial={false}>
           {open ? (

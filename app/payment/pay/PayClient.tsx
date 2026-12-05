@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { ymGoal } from "@/lib/metrika";
 import { reportClientProblem } from "@/lib/report-client";
+import { useUser } from "@/user/UserContext";
 
 /*
   Формирование оплаты. Создаёт платёж в банке и сразу уводит на защищённую
@@ -20,6 +21,12 @@ const STEPS = ["Создаём платёж", "Связываемся с бан�
 
 export default function PayClient() {
   const router = useRouter();
+  const { user } = useUser();
+  // У гостя (заказ без регистрации) нет раздела «Мои заказы» — ссылку на него не показываем.
+  const hasAccount = Boolean(user && !(user as any).isGuest);
+  // Для текстов ошибок внутри form(): через ref, чтобы загрузка профиля не перезапускала создание платежа.
+  const hasAccountRef = useRef(hasAccount);
+  hasAccountRef.current = hasAccount;
   const search = useSearchParams();
   const orderId = Number(search.get("orderId"));
 
@@ -77,10 +84,18 @@ export default function PayClient() {
       }
       if (res.status === 404 || res.status === 403) {
         setCanRetry(false);
-        setErrorText("Этот заказ не найден в вашем аккаунте. Проверьте, что вы вошли под тем же профилем.");
+        setErrorText(
+          hasAccountRef.current
+            ? "Этот заказ не найден в вашем аккаунте. Проверьте, что вы вошли под тем же профилем."
+            : "Не нашли этот заказ. Оплату нужно открывать в том же браузере, где оформляли заказ."
+        );
       } else if (res.status === 401) {
         setCanRetry(false);
-        setErrorText("Сессия истекла. Войдите в аккаунт и оплатите заказ из истории заказов.");
+        setErrorText(
+          hasAccountRef.current
+            ? "Сессия истекла. Войдите в аккаунт и оплатите заказ из истории заказов."
+            : "Ссылка на оплату устарела. Оформите заказ заново из корзины или напишите нам в Telegram — поможем."
+        );
       } else {
         setCanRetry(true);
         setErrorText("Банк не ответил вовремя. Это временная ошибка — попробуйте сформировать оплату ещё раз.");
@@ -200,12 +215,14 @@ export default function PayClient() {
                     <span className="ml-2 inline-block transition-transform duration-300 group-hover:translate-x-1">→</span>
                   </button>
                 )}
-                <Link
-                  href="/user?tab=orders"
-                  className="w-full rounded-2xl border border-black/15 px-6 py-3.5 text-sm font-semibold text-black/70 transition hover:border-black/40 hover:text-black"
-                >
-                  Мои заказы
-                </Link>
+                {hasAccount && (
+                  <Link
+                    href="/user?tab=orders"
+                    className="w-full rounded-2xl border border-black/15 px-6 py-3.5 text-sm font-semibold text-black/70 transition hover:border-black/40 hover:text-black"
+                  >
+                    Мои заказы
+                  </Link>
+                )}
               </div>
 
               <p className="mt-6 text-xs text-black/40">

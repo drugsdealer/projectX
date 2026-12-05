@@ -221,6 +221,24 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       size: item.size ?? null,
       quantity: item.quantity ?? 1,
     };
+    // Товар появляется в корзине и в счётчике сразу, не дожидаясь сервера: иначе,
+    // открыв корзину сразу после нажатия, покупатель видел её пустой.
+    // Ответ сервера затем заменяет список целиком; при ошибке остаётся локальная запись.
+    const optimistic = normalizeCartItem({
+      ...item,
+      postponed: false,
+      quantity: item.quantity ?? 1,
+    });
+    setCartItems((prev) => {
+      const sameKey = (it: CartItem) =>
+        Number(it.productId) === Number(optimistic.productId) &&
+        String(it.size ?? "") === String(optimistic.size ?? "");
+      const idx = prev.findIndex(sameKey);
+      if (idx === -1) return [...prev, optimistic];
+      const next = [...prev];
+      next[idx] = { ...next[idx], quantity: Number(next[idx].quantity ?? 1) + Number(optimistic.quantity ?? 1) };
+      return next;
+    });
     try {
       const res = await fetch("/api/cart", {
         method: "POST",
@@ -231,22 +249,9 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       const data = await res.json().catch(() => ({}));
       if (res.ok && data?.items) {
         setCartItems(data.items.map(normalizeCartItem));
-      } else {
-        // fallback to local update if API failed
-        const normalized = normalizeCartItem({
-          ...item,
-          postponed: false,
-          quantity: item.quantity ?? 1,
-        });
-        setCartItems((prev) => [...prev, normalized]);
       }
     } catch {
-      const normalized = normalizeCartItem({
-        ...item,
-        postponed: false,
-        quantity: item.quantity ?? 1,
-      });
-      setCartItems((prev) => [...prev, normalized]);
+      // сеть недоступна — товар уже лежит в корзине локально
     }
   };
 

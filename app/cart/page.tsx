@@ -48,57 +48,6 @@ function readCookie(name: string): string | null {
   return m ? decodeURIComponent(m[1]) : null;
 }
 
-function AuthGateModal({
-  onClose,
-  onLogin,
-  onRegister,
-}: {
-  onClose: () => void;
-  onLogin: () => void;
-  onRegister: () => void;
-}) {
-  useEffect(() => {
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = prev;
-    };
-  }, []);
-
-  return (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/35 backdrop-blur-md" onClick={onClose} />
-      <div className="relative z-10 w-[92%] max-w-md rounded-3xl border border-black/10 bg-white p-6 shadow-[0_25px_80px_rgba(0,0,0,0.25)]">
-        <div className="text-3xl">😊</div>
-        <h3 className="mt-3 text-xl font-semibold">Войдите или зарегистрируйтесь</h3>
-        <p className="mt-2 text-sm text-gray-600">
-          Чтобы продолжить шоппинг и оформить заказ, нужен аккаунт.
-        </p>
-        <div className="mt-5 flex flex-col sm:flex-row gap-3">
-          <button
-            onClick={onLogin}
-            className="flex-1 rounded-xl bg-black text-white px-4 py-2.5 text-sm font-semibold"
-          >
-            Войти
-          </button>
-          <button
-            onClick={onRegister}
-            className="flex-1 rounded-xl border border-black/10 px-4 py-2.5 text-sm font-semibold text-black hover:bg-gray-50"
-          >
-            Регистрация
-          </button>
-        </div>
-        <button
-          onClick={onClose}
-          className="mt-4 w-full text-xs text-gray-500 hover:text-gray-700"
-        >
-          Закрыть
-        </button>
-      </div>
-    </div>
-  );
-}
-
 export default function CartPage() {
   const { cartItems, removeFromCart, postponedItems, setPostponedItems, togglePostponed, getPostponedKey, updateQuantity } = useCart();
   const { discount, applyDiscount, resetDiscount } = useDiscount();
@@ -116,7 +65,6 @@ export default function CartPage() {
   const [recentProducts, setRecentProducts] = useState<Product[]>([]);
   const [loadingRecent, setLoadingRecent] = useState(true);
   const [showCheckout, setShowCheckout] = useState(false);
-  const [showAuthModal, setShowAuthModal] = useState(false);
   const [hasCheckoutData, setHasCheckoutData] = useState(false);
   const { user } = useUser();
   const router = useRouter();
@@ -419,6 +367,14 @@ useEffect(() => {
       setInputBounceTrigger((v) => v + 1);
       return;
     }
+    // Промокоды привязаны к аккаунту (сервер не примет их в заказе без входа) —
+    // говорим об этом сразу, а не ошибкой на последнем шаге оформления.
+    if (!user || (user as any)?.isGuest) {
+      setPromoError(true);
+      setPromoErrorText("Промокод действует после входа в аккаунт");
+      setInputBounceTrigger((v) => v + 1);
+      return;
+    }
     if (activeCartItems.length === 0) {
       setPromoError(true);
       setPromoErrorText("Нет товаров для применения промокода");
@@ -532,58 +488,8 @@ useEffect(() => {
     }
   };
 
-  const openCheckout = () => {
-    if (!user || (user as any)?.isGuest) {
-      setShowAuthModal(true);
-      return;
-    }
-    try {
-      const draft = {
-        items: activeCartItems.map((it: any) => ({
-          cartItemId: getCartItemId(it),
-          productId: (it as any).productId || it.id,
-          name: it.name,
-          size: (it as any).size ?? null,
-          quantity: (it as any).quantity ?? 1,
-          // сохраняем уценённую цену (с учётом промо-скидки) для оплаты
-          price: getDiscountedUnitPrice(it),
-          // исходная цена для отображения
-          origPrice: getBaseUnitPrice(it),
-          discountPercent: discount.type === "PERCENT" ? Math.round(discount.value * 100) : undefined,
-          image:
-            (it as any).image ||
-            (it as any).imageUrl ||
-            ((it as any).images && (it as any).images[0]) ||
-            null,
-        })),
-        totals: {
-          subtotal: total,
-          discount,
-          total: discountedTotal,
-        },
-        customer: {
-          fullName: (user as any)?.fullName ?? (user as any)?.name ?? "",
-          email: (user as any)?.email ?? "",
-          phone: (user as any)?.phone ?? "",
-          address: (user as any)?.address ?? "",
-        },
-        createdAt: Date.now(),
-      };
-      sessionStorage.setItem("checkoutState", JSON.stringify(draft));
-      setHasCheckoutData(true);
-      console.debug("[cart] checkoutState saved");
-    } catch (e) {
-      console.error("[cart] failed to save checkoutState");
-    }
-    setShowCheckout(true);
-  };
-
   const startCheckout = async () => {
     if (posting) return;
-    if (!user || (user as any)?.isGuest) {
-      setShowAuthModal(true);
-      return;
-    }
 
     const active = activeCartItems;
     if (!active.length) {
@@ -806,9 +712,12 @@ useEffect(() => {
               const lineFinalPrice = unitFinalPrice * qty;
               const lineBasePrice = basePrice * qty;
               const isPostponed = postponedItems.includes(getPostponedKey(item));
-              const sizeValue = (item as any).size ?? (item as any).sizeLabel ?? (item as any).ProductItem?.sizeLabel ?? "—";
-              const sizeLabel =
-                item.name.toLowerCase().includes("parfum") || item.name.toLowerCase().includes("духи")
+              const rawSize = (item as any).size ?? (item as any).sizeLabel ?? (item as any).ProductItem?.sizeLabel ?? null;
+              const sizeValue = rawSize != null && String(rawSize).trim() && String(rawSize).trim() !== "—" ? String(rawSize).trim() : null;
+              // У сумок и аксессуаров размера нет — строку «Размер: —» не показываем.
+              const sizeLabel = !sizeValue
+                ? null
+                : item.name.toLowerCase().includes("parfum") || item.name.toLowerCase().includes("духи")
                   ? `Объём: ${sizeValue} мл`
                   : `Размер: ${sizeValue}`;
               const productId = (item as any).productId || (item as any).id;
@@ -847,7 +756,7 @@ useEffect(() => {
                           >
                             {item.name}
                           </h3>
-                          <p className="text-sm text-gray-500">{sizeLabel}</p>
+                          {sizeLabel && <p className="text-sm text-gray-500">{sizeLabel}</p>}
                         </div>
                         {isPremiumProduct(item) && (
                           <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-black text-white text-xs font-semibold">
@@ -1066,13 +975,6 @@ useEffect(() => {
         </>
       )}
       <CheckoutModal visible={showCheckout} onClose={() => setShowCheckout(false)} />
-      {showAuthModal && (
-        <AuthGateModal
-          onClose={() => setShowAuthModal(false)}
-          onLogin={() => (window.location.href = "/login")}
-          onRegister={() => (window.location.href = "/register")}
-        />
-      )}
       <AnimatePresence>
         {cartItems.length > 0 && !isBottomSummaryVisible && (
           <motion.div

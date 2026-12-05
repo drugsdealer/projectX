@@ -29,7 +29,7 @@ function brandSlugFrom(name: string): string {
 const RECENT_STORAGE_KEY = "recent_products_v1";
 import { useTrackProduct, useTrackBrandClick, useTrackCartFavorite } from "@/hooks/useTrackBehavior";
 import { PremiumConcierge } from "@/components/PremiumConcierge";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
@@ -721,7 +721,8 @@ export default function ProductPage({ initialData = null }: { initialData?: any 
   }, [product]);
 const primaryBrand: string | null = React.useMemo(() => (productBrands[0] ?? null), [productBrands]);
 const brandLogoSrc: string | undefined = (product as any)?.brandLogo;
-const { addToCart } = useCart();
+const { addToCart, cartItems } = useCart();
+const router = useRouter();
 const [noBox, setNoBox] = useState(false);
 const [selectedVariant, setSelectedVariant] = useState<any | null>(null);
 const [displayedImages, setDisplayedImages] = useState<string[]>(
@@ -887,9 +888,19 @@ useTrackProduct({ product: trackInput });
     return sizeData && sizeData.length > 0 ? sizeData[0] : null;
   });
   const [showError, setShowError] = useState(false);
-  const [cartStatus, setCartStatus] = useState<
-    "default" | "pending" | "canceled" | "added"
-  >("default");
+  // "added" — короткое подтверждение сразу после нажатия, дальше кнопка ведёт в корзину.
+  const [cartStatus, setCartStatus] = useState<"default" | "added">("default");
+  // Этот товар (в выбранном размере) уже лежит в корзине — кнопка предлагает перейти к оформлению.
+  const isInCart = React.useMemo(() => {
+    const pid = Number(product?.id);
+    if (!Number.isFinite(pid)) return false;
+    const wantSize = selectedSize != null && String(selectedSize).trim() ? String(selectedSize) : null;
+    return cartItems.some((it: any) => {
+      if (Number(it?.productId ?? it?.id) !== pid) return false;
+      const size = it?.size != null && String(it.size).trim() ? String(it.size) : null;
+      return wantSize == null || size == null || size === wantSize;
+    });
+  }, [cartItems, product?.id, selectedSize]);
   const [showMobileBar, setShowMobileBar] = useState(true);
   const [showBadgeText, setShowBadgeText] = useState(false);
   useEffect(() => {
@@ -1031,7 +1042,6 @@ useTrackProduct({ product: trackInput });
 
   
   const sizeRefs = useRef<Record<string | number, HTMLButtonElement | null>>({});
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastScrollY = useRef(0);
   const scrollRaf = useRef<number | null>(null);
   const { scrollY } = useScroll();
@@ -1114,7 +1124,6 @@ useEffect(() => {
 
 useEffect(() => {
   return () => {
-    if (timerRef.current) clearTimeout(timerRef.current);
     if (cancelTimerRef.current) clearTimeout(cancelTimerRef.current);
     if (brandOverlayTimeout.current) clearTimeout(brandOverlayTimeout.current);
     if (scrollRaf.current) cancelAnimationFrame(scrollRaf.current);
@@ -1299,30 +1308,44 @@ const handleAddToCart = () => {
     return;
   }
 
-  setCartStatus("pending");
-
-  if (timerRef.current) clearTimeout(timerRef.current);
+  // Товар кладём сразу. Раньше была задержка 2,8 с с кнопкой «Отменить»: покупатели
+  // путались, а если за эти секунды открыть корзину — товар туда так и не попадал.
   if (cancelTimerRef.current) clearTimeout(cancelTimerRef.current);
+  behaviorOnCart(product.id);
+  addToCart({
+    id: product.id,
+    productId: product.id,
+    name: noBox && noBoxPriceValue ? `${product.name} (без коробки)` : product.name,
+    price: currentPrice,
+    image: displayedImages?.[0] ?? product.images?.[0] ?? "/img/placeholder.svg",
+    size: selectedSize != null ? String(selectedSize) : undefined,
+  });
+  showToast({
+    title: "Добавлено в корзину",
+    details: [product.name, selectedSize != null ? String(selectedSize) : null, `${currentPrice.toLocaleString('ru-RU')}₽`]
+      .filter(Boolean)
+      .join(" · "),
+  });
+  setCartStatus("added");
+  cancelTimerRef.current = setTimeout(() => {
+    setCartStatus("default");
+  }, 1600);
+};
 
-  timerRef.current = setTimeout(() => {
-    behaviorOnCart(product.id);
-    addToCart({
-      id: product.id,
-      productId: product.id,
-      name: noBox && noBoxPriceValue ? `${product.name} (без коробки)` : product.name,
-      price: currentPrice,
-      image: displayedImages?.[0] ?? product.images?.[0] ?? "/img/placeholder.svg",
-      size: selectedSize != null ? String(selectedSize) : undefined,
-    });
-    showToast({
-      title: product.name,
-      details: `${selectedSize ?? "—"} · ${currentPrice.toLocaleString('ru-RU')}₽`
-    });
-    setCartStatus("added");
-    cancelTimerRef.current = setTimeout(() => {
-      setCartStatus("default");
-    }, 2800); 
-  }, 2800); 
+// Кнопка покупки: пока товара нет в корзине — кладёт его, потом ведёт в корзину.
+const handleCartButton = () => {
+  if (cartStatus === "added") return;
+  if (isInCart) {
+    router.push("/cart");
+    return;
+  }
+  handleAddToCart();
+};
+
+const cartButtonLabel = (full: boolean) => {
+  if (cartStatus === "added") return "Добавлено ✓";
+  if (isInCart) return "Перейти в корзину";
+  return full ? `Добавить в корзину – ${currentPrice.toLocaleString('ru-RU')}₽` : "В корзину";
 };
 
 const handleToggleFavorite = () => {
@@ -1364,16 +1387,6 @@ const handleToggleFavorite = () => {
   }
 };
 
-const handleCancel = () => {
-  if (timerRef.current) clearTimeout(timerRef.current);
-  if (cancelTimerRef.current) clearTimeout(cancelTimerRef.current);
-
-  setCartStatus("canceled");
-
-  cancelTimerRef.current = setTimeout(() => {
-    setCartStatus("default");
-  }, 3000);
-};
   const handleSizeSelect = (size: string | number) => {
     setShowError(false);
     const available: Array<string | number> | undefined = (product as any)?.sizes?.available;
@@ -1754,10 +1767,11 @@ const handleCancel = () => {
                   </div>
                 </div>
                 <Button
-                  onClick={handleAddToCart}
-                  className="text-sm px-4 py-2"
+                  onClick={handleCartButton}
+                  className="text-sm px-4 py-2 whitespace-nowrap"
+                  disabled={cartStatus === "added"}
                 >
-                  В корзину
+                  {cartButtonLabel(false)}
                 </Button>
               </div>
             </motion.div>
@@ -2476,7 +2490,7 @@ const handleCancel = () => {
                 >
                   <Image src="/ik/qowmy92ny/%D0%B3%D1%80%D1%83%D0%B7%D0%BE%D0%B2%D0%B8%D0%BA.png?updatedAt=1779373447087" alt="Иконка доставки" width={36} height={36} unoptimized />
                   <p className="font-bold text-black text-sm sm:text-base">
-                    Доставка до 14 рабочих дней
+                    Доставка 7–14 дней, обычно около недели
                   </p>
                 </button>
               );
@@ -2768,34 +2782,15 @@ const handleCancel = () => {
             <div className="mt-6">
               <button
                 className={`relative w-full px-6 py-3 font-semibold rounded-lg transition-all duration-300 overflow-hidden ${
-                  cartStatus === "pending" ? "bg-gray-400 text-white" :
-                  cartStatus === "added" ? "bg-gray-500 text-white" :
-                  cartStatus === "canceled" ? "bg-gray-300 text-black" :
-                  "bg-black text-white"
+                  cartStatus === "added" ? "bg-gray-700 text-white" : "bg-black text-white"
                 }`}
-                onClick={cartStatus === "pending" ? handleCancel : handleAddToCart}
+                onClick={handleCartButton}
                 disabled={
                   cartStatus === "added" ||
-                  (requiresSizeSelection() && selectedSize == null)
+                  (!isInCart && requiresSizeSelection() && selectedSize == null)
                 }
               >
-                <span className="relative z-10">
-                {cartStatus === "pending"
-                  ? "Отменить"
-                  : cartStatus === "canceled"
-                  ? "Отменено ❌"
-                  : cartStatus === "added"
-                  ? "Добавлено ✅"
-                  : `Добавить в корзину – ${currentPrice.toLocaleString('ru-RU')}₽`}
-              </span>
-                {cartStatus === "pending" && (
-                  <motion.span
-                    className="absolute left-0 top-0 h-full bg-gray-500/30"
-                    initial={{ width: "0%" }}
-                    animate={{ width: "100%" }}
-                    transition={{ duration: 2, ease: "linear" }}
-                  />
-                )}
+                <span className="relative z-10">{cartButtonLabel(true)}</span>
               </button>
             </div>
           </motion.div>
@@ -3178,7 +3173,7 @@ const handleCancel = () => {
                   <h2 className="text-lg sm:text-xl font-bold">Условия доставки Stage Store</h2>
                 </div>
                 <p className="text-gray-700 mb-6 text-sm sm:text-base text-left">
-                  Доставка осуществляется в течение <strong>7–14 рабочих дней</strong> с момента оформления заказа. В этот период включены:
+                  Доставка осуществляется в течение <strong>7–14 дней</strong> с момента оформления заказа, обычно около недели. В этот период включены:
                 </p>
                 <ul className="text-left text-sm text-gray-700 list-disc pl-5 mb-6 space-y-2">
                   <li>Оформление и подтверждение заказа</li>
@@ -3229,17 +3224,11 @@ const handleCancel = () => {
                   </p>
                 </div>
                 <Button
-                  onClick={cartStatus === "pending" ? handleCancel : handleAddToCart}
-                  className="flex-1 min-w-[150px]"
+                  onClick={handleCartButton}
+                  className="flex-1 min-w-[150px] whitespace-nowrap"
                   disabled={cartStatus === 'added'}
                 >
-                  {cartStatus === "pending"
-                    ? "Отменить"
-                    : cartStatus === "canceled"
-                    ? "Отменено"
-                    : cartStatus === "added"
-                    ? "В корзине"
-                    : "В корзину"}
+                  {cartButtonLabel(false)}
                 </Button>
               </div>
             </motion.div>

@@ -255,7 +255,7 @@ export default function CheckoutModal({
   const postponedItems = useMemo(() => cartCtx?.postponedItems ?? [], [cartCtx?.postponedItems]);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const getPostponedKey = useMemo(() => cartCtx?.getPostponedKey ?? ((it: any) => `id:${it?.id ?? 0}`), [cartCtx?.getPostponedKey]);
-  const { user, login } = useUser();
+  const { user } = useUser();
   const hasDiscount =
     discount.type === "AMOUNT" ? discount.value > 0 : discount.value > 0;
   const getDiscountAmount = useCallback((subtotal: number) =>
@@ -734,36 +734,9 @@ export default function CheckoutModal({
     []
   );
 
-  const fioExamples = useMemo(() => [
-    "Иванов Иван Иванович",
-    "Сергеев Сергей Сергеевич",
-    "Петров Пётр Петрович",
-  ], []);
-  const [fioPlaceholder, setFioPlaceholder] = useState("");
-  const fioIndex = useRef(0);
-  const charIndex = useRef(0);
-  const direction = useRef<"forward" | "backward">("forward");
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      const current = fioExamples[fioIndex.current];
-      if (direction.current === "forward") {
-        setFioPlaceholder(current.slice(0, charIndex.current + 1));
-        charIndex.current++;
-        if (charIndex.current > current.length) {
-          direction.current = "backward";
-        }
-      } else {
-        setFioPlaceholder(current.slice(0, charIndex.current - 1));
-        charIndex.current--;
-        if (charIndex.current <= 0) {
-          direction.current = "forward";
-          fioIndex.current = (fioIndex.current + 1) % fioExamples.length;
-        }
-      }
-    }, 150);
-    return () => clearInterval(interval);
-  }, [fioExamples]);
+  // Обычная подсказка вместо «печатающейся» анимации: та перерисовывала всю форму
+  // несколько раз в секунду (на телефонах ввод подтормаживал) и намекала, что нужно отчество.
+  const fioPlaceholder = "Имя и фамилия";
 
   // Результат оплаты теперь показывается на отдельной странице
 
@@ -866,8 +839,9 @@ export default function CheckoutModal({
     }
 
     if (step === 0) {
-      const words = fio.trim().split(" ");
-      if (words.length < 3) {
+      // Достаточно имени и фамилии: отчество не обязательно (его нет у многих покупателей).
+      const words = fio.trim().split(/\s+/).filter(Boolean);
+      if (words.length < 2) {
         setFioError(true);
         return;
       }
@@ -896,15 +870,7 @@ export default function CheckoutModal({
         return;
       }
       setPdAgreeError(false);
-
-      if (!user) {
-        login({
-          name: fio,
-          email: email,
-          phone: phone,
-          isGuest: true,
-        });
-      }
+      // Гостя не «логиним» на клиенте: заказ без аккаунта сервер привязывает к куке order_token.
     }
 
     if (step < 2) setStep((s) => s + 1);
@@ -1000,13 +966,18 @@ export default function CheckoutModal({
       if (!res.ok) {
         const text = await res.text().catch(() => "");
         console.error("[checkout] failed:", res.status, text);
+        let serverMessage = "";
+        try { serverMessage = String(JSON.parse(text)?.message || ""); } catch {}
         if (res.status !== 500 && res.status !== 429) {
-          let reason = `HTTP ${res.status}`;
-          try { reason = JSON.parse(text)?.message || reason; } catch {}
-          reportClientProblem("checkout", "Покупателю отказали при оформлении заказа", reason, { Статус: res.status });
+          reportClientProblem("checkout", "Покупателю отказали при оформлении заказа", serverMessage || `HTTP ${res.status}`, { Статус: res.status });
         }
         setError(true);
-        alert("Ошибка создания заказа: " + res.status);
+        // Показываем покупателю понятную причину (нет размера, промокод только для аккаунта и т. п.).
+        alert(
+          serverMessage && res.status !== 500
+            ? serverMessage
+            : "Не получилось оформить заказ. Попробуйте ещё раз или напишите нам в Telegram @stagestore."
+        );
         return;
       }
 
@@ -1070,6 +1041,15 @@ export default function CheckoutModal({
             className="space-y-4"
           >
             <h3 className="text-xl font-bold">Давайте познакомимся</h3>
+
+            {(!user || user.isGuest) && (
+              <p className="-mt-2 text-sm text-gray-500">
+                Регистрация не нужна.{" "}
+                <a href="/login?next=/cart" className="font-medium text-black underline underline-offset-2">
+                  Уже есть аккаунт? Войти
+                </a>
+              </p>
+            )}
 
             {user &&
               !user.isGuest &&
@@ -1251,7 +1231,7 @@ export default function CheckoutModal({
             />
             {fioError && (
               <p className="text-sm text-red-500 mt-1">
-                Пожалуйста, введите полное ФИО
+                Введите имя и фамилию
               </p>
             )}
 
