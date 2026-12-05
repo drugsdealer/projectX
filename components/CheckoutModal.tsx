@@ -1672,7 +1672,7 @@ export default function CheckoutModal({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-[500] flex items-start justify-center bg-black/45 backdrop-blur-sm p-3 sm:p-6 pt-16 sm:pt-20 overflow-y-auto"
+          className="fixed inset-0 z-[950] flex items-start justify-center bg-black/45 backdrop-blur-sm p-3 sm:p-6 pt-16 sm:pt-20 overflow-y-auto"
         >
           <motion.div
             key="checkout-card"
@@ -1707,7 +1707,9 @@ export default function CheckoutModal({
                         ? address
                           ? `Выбранный адрес: ${address}`
                           : "Нажмите на карту, чтобы указать точку"
-                        : "После успешной оплаты данные о заказе появятся в вашем профиле в разделе «Мои заказы»"}
+                        : user && !user.isGuest
+                        ? "После успешной оплаты данные о заказе появятся в вашем профиле в разделе «Мои заказы»"
+                        : "После оплаты мы свяжемся с вами, чтобы договориться о получении"}
                     </p>
                   </div>
                   <button
