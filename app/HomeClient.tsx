@@ -2398,6 +2398,10 @@ export default function Home({
                       </div>
 
                       <motion.div
+                        // Подборки после загрузки перестраиваются (популярное, персональное). Браузер при этом
+                        // «едет» за карточкой, на которой стояла лента, и она открывалась прокрученной к концу.
+                        // Новый первый товар → лента пересоздаётся и стоит в начале.
+                        key={isNarrow ? `rail-${main}-${String(displayList[0]?.id ?? '')}` : `grid-${main}`}
                         layout={motionLevel === "full" && !isNarrow}
                         className="-mx-3 flex snap-x snap-mandatory scroll-px-3 gap-3 overflow-x-auto overscroll-x-contain px-3 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:px-0 md:grid md:snap-none md:grid-cols-3 md:gap-4 md:overflow-visible md:pb-0 xl:grid-cols-4"
                       >
