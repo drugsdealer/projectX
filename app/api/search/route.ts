@@ -3,7 +3,9 @@ import { prisma } from '@/lib/prisma';
 import { Prisma } from '@prisma/client';
 import { slugify } from '@/lib/slug';
 import { getClientIp, rateLimit } from '@/lib/rate-limit';
-import { normalizeSubcategorySlug, resolveProductTaxonomy } from '@/lib/catalog-taxonomy';
+import { normalizeCategorySlug, normalizeSubcategorySlug, resolveProductTaxonomy } from '@/lib/catalog-taxonomy';
+import { getSearchCatalog } from '@/lib/search/catalog';
+import { searchCatalog, type SearchDoc } from '@/lib/search/engine';
 
 const PUBLIC_CACHE_HEADERS = {
   'Cache-Control': 'public, max-age=30, s-maxage=120, stale-while-revalidate=300',
@@ -463,6 +465,74 @@ const CATEGORY_SYNONYMS: Record<string, string> = {
   'головные уборы': 'головные уборы',
 };
 
+// Поиск по словам — через lib/search/engine (понимает русские названия вещей, бренды по-русски,
+// опечатки и раскладку). Если таких вещей нет — note и похожие товары в related.
+async function searchByText(q: string, params: { take: number; category: string; gender: string }) {
+  const catalog = await getSearchCatalog();
+  const result = searchCatalog(catalog, q, {
+    take: params.take,
+    relatedTake: 12,
+    gender: params.gender || null,
+    category: params.category ? normalizeCategorySlug(params.category) : null,
+  });
+
+  // Картинки из ProductImage — для редких товаров без imageUrl и images.
+  const imagesByProductId: Record<number, string[]> = {};
+  const missing = [...result.items, ...result.related].filter((d) => !d.hasImage).map((d) => d.id);
+  if (missing.length) {
+    try {
+      const maybePI = (prisma as any)?.productImage;
+      if (maybePI?.findMany) {
+        const rows = await maybePI.findMany({
+          where: { productId: { in: missing } },
+          orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }],
+          select: { productId: true, url: true },
+        });
+        for (const row of rows) {
+          if (!imagesByProductId[row.productId]) imagesByProductId[row.productId] = [];
+          if (row.url) imagesByProductId[row.productId].push(row.url);
+        }
+      }
+    } catch { /* таблицы может не быть */ }
+  }
+
+  const toItem = (d: SearchDoc) => {
+    const p = d.raw;
+    const baseImages = Array.isArray(p.images) ? p.images.filter(Boolean) : [];
+    const relImages = imagesByProductId[p.id] || [];
+    const primary = typeof p.imageUrl === 'string' && p.imageUrl.length > 0 ? p.imageUrl : (baseImages[0] || relImages[0] || null);
+    const merged = Array.from(new Set([primary, ...baseImages, ...relImages].filter((x): x is string => typeof x === 'string' && x.length > 0)));
+    return {
+      id: String(p.id),
+      name: p.name,
+      price: p.price ?? null,
+      brandName: p.Brand?.name ?? null,
+      brandSlug: p.Brand?.slug ?? null,
+      brandLogo: p.Brand?.logoUrl ?? null,
+      imageUrl: merged[0] ?? null,
+      images: merged,
+    };
+  };
+
+  const brand = result.brand
+    ? { name: result.brand.name, slug: result.brand.slug, logoUrl: result.brand.logoUrl ?? null, count: result.brand.count }
+    : null;
+
+  return NextResponse.json(
+    {
+      items: result.items.map(toItem),
+      total: result.total,
+      related: result.related.map(toItem),
+      relatedTitle: result.relatedTitle,
+      note: result.note,
+      corrected: result.corrected,
+      suggestion: result.suggestion,
+      brand,
+    },
+    { status: 200, headers: PUBLIC_CACHE_HEADERS }
+  );
+}
+
 // GET /api/search?q=...&take=36
 // GET /api/search?category=...&take=36
 // Returns: { items: Array<{id,name,price,brandName,imageUrl,images}>, suggestion?: string|null, brand?: {name,slug,logoUrl,count} }
@@ -483,6 +553,12 @@ export async function GET(req: Request) {
     const categoryRaw = searchParams.get('category') ?? '';
     const category = categoryRaw.trim();
     const genderParam = (searchParams.get('gender') ?? '').trim().toLowerCase();
+
+    if (q && (searchParams.get('facets') ?? '') !== '1') {
+      const takeRaw = Number(searchParams.get('take') ?? '36');
+      const take = Number.isFinite(takeRaw) ? Math.min(Math.max(Math.round(takeRaw), 1), 120) : 36;
+      return await searchByText(q, { take, category, gender: genderParam });
+    }
 
     // --- fuzzy text for brands / names (peezy -> yeezy, etc.) ---
     let fuzzyText: string | null = null;

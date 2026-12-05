@@ -2630,7 +2630,7 @@ const handleToggleFavorite = () => {
                             alt={colorProduct.name}
                             fill
                             unoptimized={shouldBypassNextImageOptimization(colorProduct.images[0])}
-                            className="object-contain p-1"
+                            className="object-contain p-1 mix-blend-multiply"
                             sizes="96px"
                           />
                         </div>
@@ -3015,7 +3015,7 @@ const handleToggleFavorite = () => {
                             alt={r.name}
                             fill
                             unoptimized={shouldBypassNextImageOptimization(r.images[0])}
-                            className="object-contain p-2 transition-transform group-hover:scale-105"
+                            className="object-contain p-2 mix-blend-multiply transition-transform group-hover:scale-105"
                             sizes="190px"
                           />
                         </div>

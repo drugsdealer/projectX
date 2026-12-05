@@ -13,6 +13,7 @@ import { getOrCreateEventsSessionId, trackShopEvent } from '@/lib/events-client'
 import { shouldBypassNextImageOptimization, toProxiedImageUrl } from '@/lib/media';
 import { productPath } from '@/lib/product-url';
 import { canUseOptionalClientData } from '@/lib/privacy-consent';
+import { COMPANY } from '@/lib/company';
 import { useTrackSearch } from "@/hooks/useTrackBehavior";
 
 // -------------------- Data models --------------------
@@ -40,6 +41,62 @@ type HistoryItem = { q: string; ts: number };
 
 type FacetSubcategory = { name: string; count: number };
 type FacetCategory = { name: string; slug?: string; count: number };
+
+// «Найдено: 1 товар / 3 товара / 12 товаров»
+function formatFoundCount(n: number) {
+  const mod10 = n % 10;
+  const mod100 = n % 100;
+  const word = mod10 === 1 && mod100 !== 11 ? 'товар' : mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14) ? 'товара' : 'товаров';
+  return `Найдено: ${n} ${word}`;
+}
+
+const ResultGrid = memo(function ResultGrid({ items }: { items: ResultItem[] }) {
+  return (
+    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+      {items.map((p) => (
+        <Link
+          key={p.id}
+          href={productPath({ id: p.id, name: p.name, brandName: p.brandName })}
+          className="group rounded-2xl border border-black/10 bg-white hover:shadow-[0_20px_60px_rgba(0,0,0,0.08)] transition overflow-hidden"
+        >
+          <div className="aspect-[4/5] bg-black/[0.03] relative">
+            {p.imageUrl ? (
+              <Image src={toProxiedImageUrl(p.imageUrl)} alt={p.name} fill sizes="(max-width: 768px) 50vw, 25vw" unoptimized={shouldBypassNextImageOptimization(p.imageUrl)} className="object-cover group-hover:scale-[1.03] transition" />
+            ) : null}
+          </div>
+          <div className="p-3">
+            {p.brandName ? <div className="text-[11px] text-black/55">{p.brandName}</div> : null}
+            <div className="mt-1 text-sm font-semibold leading-snug line-clamp-2">{p.name}</div>
+            {typeof p.price === 'number' && p.price > 0 ? (
+              <div className="mt-2 text-sm font-bold">от {p.price.toLocaleString('ru-RU')} ₽</div>
+            ) : (
+              <div className="mt-2 text-xs text-black/50">Цена по запросу</div>
+            )}
+          </div>
+        </Link>
+      ))}
+    </div>
+  );
+});
+
+// Нет нужной вещи — привозим под заказ (выкупаем у официальных продавцов, как и остальной каталог).
+function OrderOnRequest({ query, compact = false }: { query: string; compact?: boolean }) {
+  return (
+    <div className={`${compact ? 'mt-6' : 'mt-4'} flex flex-col gap-3 rounded-2xl bg-black/[0.03] p-4 sm:flex-row sm:items-center sm:justify-between`}>
+      <div className="text-sm leading-snug text-black/70">
+        <span className="font-semibold text-black">Не нашли нужное?</span> Привезём под заказ — напишите, что ищете{query ? ` («${query}»)` : ''}, подберём и назовём цену.
+      </div>
+      <a
+        href={COMPANY.telegramUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex h-10 shrink-0 items-center justify-center rounded-full bg-black px-5 text-sm font-semibold text-white transition hover:bg-black/85"
+      >
+        Написать в Telegram
+      </a>
+    </div>
+  );
+}
 
 // -------------------- Constants --------------------
 
@@ -856,6 +913,15 @@ export default function SearchPage() {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [brandHit, setBrandHit] = useState<BrandHit | null>(null);
+  // Ответ умного поиска: «сейчас нет в наличии», похожие товары, исправленный запрос.
+  const [searchMeta, setSearchMeta] = useState<{
+    total: number | null;
+    note: string | null;
+    corrected: string | null;
+    suggestion: string | null;
+    related: ResultItem[];
+    relatedTitle: string | null;
+  }>({ total: null, note: null, corrected: null, suggestion: null, related: [], relatedTitle: null });
 
   // DB-driven facets (active subcategories)
   const [facetSubs, setFacetSubs] = useState<FacetSubcategory[]>([]);
@@ -1225,18 +1291,36 @@ export default function SearchPage() {
       try {
         const genderSuffix = activeGender ? `&gender=${encodeURIComponent(activeGender)}` : '';
         const url = hasQuery
-          ? `/api/search?q=${encodeURIComponent(liveQuery)}${genderSuffix}`
+          ? `/api/search?q=${encodeURIComponent(liveQuery)}&take=96${genderSuffix}`
           : `/api/search?category=${encodeURIComponent(activeCategory)}${genderSuffix}`;
         const res = await fetch(url, { signal: controller.signal });
 
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = (await res.json()) as { items?: ResultItem[]; brand?: BrandHit | null };
+        const data = (await res.json()) as {
+          items?: ResultItem[];
+          brand?: BrandHit | null;
+          total?: number;
+          note?: string | null;
+          corrected?: string | null;
+          suggestion?: string | null;
+          related?: ResultItem[];
+          relatedTitle?: string | null;
+        };
         setResults(Array.isArray(data.items) ? data.items : []);
         setBrandHit(data?.brand ?? null);
+        setSearchMeta({
+          total: typeof data.total === 'number' ? data.total : null,
+          note: data.note ?? null,
+          corrected: data.corrected ?? null,
+          suggestion: data.suggestion ?? null,
+          related: Array.isArray(data.related) ? data.related : [],
+          relatedTitle: data.relatedTitle ?? null,
+        });
       } catch (e: any) {
         if (e?.name === 'AbortError') return;
         setResults([]);
         setBrandHit(null);
+        setSearchMeta({ total: null, note: null, corrected: null, suggestion: null, related: [], relatedTitle: null });
         setErrorMsg('Не удалось загрузить результаты.');
       } finally {
         if (!controller.signal.aborted) setLoading(false);
@@ -1438,7 +1522,14 @@ export default function SearchPage() {
                         ? `Категория: «${prettySubcategory(activeCategory)}»`
                         : activeGender === 'men' ? 'Мужское' : 'Женское'}
                   </div>
-                  <div className="mt-1 text-sm text-black/55">{loading ? 'Загрузка…' : `Найдено: ${results.length}`}</div>
+                  <div className="mt-1 text-sm text-black/55">
+                    {loading ? 'Загрузка…' : formatFoundCount(searchMeta.total ?? results.length)}
+                  </div>
+                  {!loading && hasQuery && searchMeta.corrected ? (
+                    <div className="mt-1 text-xs text-black/50">
+                      Показаны результаты для «{searchMeta.corrected}»
+                    </div>
+                  ) : null}
                 </div>
               </div>
             </div>
@@ -1460,8 +1551,16 @@ export default function SearchPage() {
               </div>
             ) : results.length === 0 ? (
               <div className="rounded-3xl border border-black/10 p-4 sm:p-6">
-                <div className="text-base sm:text-lg font-bold">Ничего не найдено</div>
-                <div className="mt-2 text-xs sm:text-sm text-black/55">Попробуй другой запрос или открой категорию ниже.</div>
+                <div className="text-base sm:text-lg font-bold">{searchMeta.note || 'Ничего не найдено'}</div>
+                {searchMeta.suggestion ? (
+                  <div className="mt-2 text-sm text-black/70">
+                    Возможно, вы искали:{' '}
+                    <Link href={`/search?q=${encodeURIComponent(searchMeta.suggestion)}`} className="font-semibold underline underline-offset-4">
+                      {searchMeta.suggestion}
+                    </Link>
+                  </div>
+                ) : null}
+                <OrderOnRequest query={liveQuery} />
                 <div className="mt-4 flex gap-2 flex-wrap">
                   <Link href="/search?tag=new" className="px-3 py-2 rounded-full border border-black/10 hover:bg-black/[0.03] transition text-xs sm:text-sm">Новинки</Link>
                   <Link href="/sale" className="px-3 py-2 rounded-full border border-black/10 hover:bg-black/[0.03] transition text-xs sm:text-sm">Sale</Link>
@@ -1487,32 +1586,18 @@ export default function SearchPage() {
                   </Link>
                 )}
 
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                  {results.map((p) => (
-                    <Link
-                      key={p.id}
-                      href={productPath({ id: p.id, name: p.name, brandName: p.brandName })}
-                      className="group rounded-2xl border border-black/10 bg-white hover:shadow-[0_20px_60px_rgba(0,0,0,0.08)] transition overflow-hidden"
-                    >
-                      <div className="aspect-[4/5] bg-black/[0.03] relative">
-                        {p.imageUrl ? (
-                          <Image src={toProxiedImageUrl(p.imageUrl)} alt={p.name} fill unoptimized={shouldBypassNextImageOptimization(p.imageUrl)} className="object-cover group-hover:scale-[1.03] transition" />
-                        ) : null}
-                      </div>
-                      <div className="p-3">
-                        {p.brandName ? <div className="text-[11px] text-black/55">{p.brandName}</div> : null}
-                        <div className="mt-1 text-sm font-semibold leading-snug line-clamp-2">{p.name}</div>
-                        {typeof p.price === 'number' && p.price > 0 ? (
-                          <div className="mt-2 text-sm font-bold">от {p.price.toLocaleString('ru-RU')} ₽</div>
-                        ) : (
-                          <div className="mt-2 text-xs text-black/50">Цена по запросу</div>
-                        )}
-                      </div>
-                    </Link>
-                  ))}
-                </div>
+                <ResultGrid items={results} />
               </>
             )}
+
+            {!loading && !errorMsg && searchMeta.related.length > 0 ? (
+              <section className="mt-8">
+                <h2 className="mb-3 text-lg font-extrabold tracking-tight sm:text-xl">{searchMeta.relatedTitle || 'Похожее'}</h2>
+                <ResultGrid items={searchMeta.related} />
+                {results.length > 0 ? <OrderOnRequest query={liveQuery} compact /> : null}
+              </section>
+            ) : null}
+
 
             <div className="mt-8 sm:mt-10 grid grid-cols-1 lg:grid-cols-[1fr_560px] gap-6 sm:gap-8">
               <section>

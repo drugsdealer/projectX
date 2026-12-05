@@ -14,7 +14,7 @@ import { productPath } from "@/lib/product-url";
 
 const CheckoutModal = dynamic(() => import("@/components/CheckoutModal"), { ssr: false });
 import { useRouter } from "next/navigation";
-import { toProxiedImageUrl } from "@/lib/media";
+import { getOptimizedImageUrl, shouldBypassNextImageOptimization, toProxiedImageUrl } from "@/lib/media";
 import { ymGoal } from "@/lib/metrika";
 import { reportClientProblem } from "@/lib/report-client";
 
@@ -730,17 +730,26 @@ useEffect(() => {
                     } shadow-[0_25px_50px_rgba(15,23,42,0.08)] transition`}
                   >
                     <div className="relative w-full aspect-[4/3] rounded-2xl overflow-hidden bg-gray-100 sm:w-32 sm:h-32">
-                      <Image
-                        src={
+                      {(() => {
+                        const raw =
                           (item as any).image ||
                           (item as any).imageUrl ||
                           ((item as any).images && (item as any).images[0]) ||
-                          "/img/placeholder.svg"
-                        }
-                        alt={item.name}
-                        fill
-                        className="object-contain object-center p-2"
-                      />
+                          "/img/placeholder.svg";
+                        const src = getOptimizedImageUrl(raw, { width: 480, quality: 80 });
+                        // mix-blend-multiply: белый фон у фото сливается с серой плашкой —
+                        // товары без вырезанного фона выглядят так же, как вырезанные.
+                        return (
+                          <Image
+                            src={src}
+                            alt={item.name}
+                            fill
+                            sizes="(max-width: 640px) 100vw, 128px"
+                            unoptimized={shouldBypassNextImageOptimization(src)}
+                            className="object-contain object-center p-2 mix-blend-multiply"
+                          />
+                        );
+                      })()}
                       {isPostponed && (
                         <span className="absolute top-3 left-3 px-3 py-1 text-xs font-semibold rounded-full bg-white/90 text-gray-700 shadow-sm">
                           Отложено
