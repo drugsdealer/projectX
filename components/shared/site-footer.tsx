@@ -140,10 +140,10 @@ export function SiteFooter() {
             <div className="col-span-2 sm:col-span-1">
               <div className="text-sm font-semibold">Контакты и право</div>
               <div className="mt-3 space-y-2 text-sm text-white/70">
-                <a href="mailto:storestage@yandex.ru" className="hover:text-white transition">
+                <a href="mailto:storestage@yandex.ru" className="block hover:text-white transition">
                   storestage@yandex.ru
                 </a>
-                <a href={COMPANY.phoneHref} className="hover:text-white transition">
+                <a href={COMPANY.phoneHref} className="block hover:text-white transition">
                   {COMPANY.phone}
                 </a>
               </div>
