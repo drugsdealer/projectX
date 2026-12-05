@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { toProxiedImageUrl } from "@/lib/media";
+import { getOptimizedImageUrl } from "@/lib/media";
 
 // Компас Stone Island
 export function CompassBadge({ size = 48, color = "#fff", opacity = 1 }) {
@@ -51,13 +51,11 @@ export default function StoneIslandBanner() {
   return (
     <>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap');
-
         .si-wrap {
           position: relative;
           width: 100%;
           overflow: hidden;
-          font-family: 'Space Mono', monospace;
+          font-family: 'Space Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
           cursor: crosshair;
         }
 
@@ -157,7 +155,7 @@ export default function StoneIslandBanner() {
           background: none;
           border: 1px solid rgba(240,236,227,0.55);
           color: rgba(240,236,227,0.9);
-          font-family: 'Space Mono', monospace;
+          font-family: 'Space Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
           font-size: 9px;
           font-weight: 700;
           letter-spacing: 0.24em;
@@ -190,7 +188,7 @@ export default function StoneIslandBanner() {
 
         .si-coord-label {
           position: absolute;
-          font-family: 'Space Mono', monospace;
+          font-family: 'Space Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
           font-size: 9px;
           font-weight: 700;
           letter-spacing: 0.12em;
@@ -207,7 +205,7 @@ export default function StoneIslandBanner() {
 
         .si-coord-tick {
           position: absolute;
-          font-family: 'Space Mono', monospace;
+          font-family: 'Space Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
           font-size: 8px;
           letter-spacing: 0.1em;
           color: rgba(255,255,255,0.55);
@@ -239,7 +237,11 @@ export default function StoneIslandBanner() {
         )}
         <img
           className="si-img"
-          src={toProxiedImageUrl(BANNER)}
+          src={getOptimizedImageUrl(BANNER, { width: 1200, quality: 72 })}
+          srcSet={`${getOptimizedImageUrl(BANNER, { width: 828, quality: 72 })} 828w, ${getOptimizedImageUrl(BANNER, { width: 1200, quality: 72 })} 1200w`}
+          sizes="100vw"
+          loading="lazy"
+          decoding="async"
           alt="Stone Island AW Collection"
           onLoad={() => setLoaded(true)}
         />
@@ -255,7 +257,7 @@ export default function StoneIslandBanner() {
         {/* низ */}
         <div className="si-bottom">
           {/* логотип над линией */}
-          <img className="si-logo" src={toProxiedImageUrl(LOGO)} alt="Stone Island" />
+          <img className="si-logo" src={getOptimizedImageUrl(LOGO, { width: 320 })} loading="lazy" decoding="async" alt="Stone Island" />
 
           <div className="si-rule" />
 

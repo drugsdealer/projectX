@@ -64,9 +64,9 @@ export function SiteFooter() {
           <div className="absolute inset-0 bg-gradient-to-b from-white/5 via-transparent to-black/40" />
         </div>
 
-        <div className="relative max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+        <div className="relative max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16">
           {/* Newsletter strip */}
-          <div className="mb-12 rounded-2xl border border-white/10 bg-white/5 px-6 py-8 sm:px-10 sm:py-10 grid sm:grid-cols-[1fr_auto] gap-8 items-center">
+          <div className="mb-8 sm:mb-12 rounded-2xl border border-white/10 bg-white/5 px-5 py-6 sm:px-10 sm:py-10 grid sm:grid-cols-[1fr_auto] gap-8 items-center">
             <NewsletterForm
               source="footer"
               variant="dark"
@@ -80,8 +80,8 @@ export function SiteFooter() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.2fr] gap-8">
-            <div>
+          <div className="grid grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.2fr] gap-x-6 gap-y-8 sm:gap-8">
+            <div className="col-span-2 sm:col-span-1">
               <div className="flex items-center gap-3">
                 <Image unoptimized src={toProxiedImageUrl(SITE_LOGO_URL)} alt="Stage Store" width={64} height={56} className="object-contain" />
                 <div>
@@ -137,7 +137,7 @@ export function SiteFooter() {
               </ul>
             </div>
 
-            <div>
+            <div className="col-span-2 sm:col-span-1">
               <div className="text-sm font-semibold">Контакты и право</div>
               <div className="mt-3 space-y-2 text-sm text-white/70">
                 <a href="mailto:storestage@yandex.ru" className="hover:text-white transition">

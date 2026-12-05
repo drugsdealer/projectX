@@ -256,6 +256,7 @@ const ProductCardImage = memo(function ProductCardImage({
   isTouchDevice,
   lastSwipeRef,
   motionLevel,
+  gestures = true,
 }: {
   productId: string;
   imagesArr: string[];
@@ -263,6 +264,8 @@ const ProductCardImage = memo(function ProductCardImage({
   isTouchDevice: boolean;
   lastSwipeRef: MutableRefObject<{ id: string | null; ts: number }>;
   motionLevel: MotionLevel;
+  /** false — в горизонтальной ленте: свайп должен прокручивать ленту, а не фото */
+  gestures?: boolean;
 }) {
   const reduceMotion = motionLevel === "reduced";
   const balancedMotion = motionLevel === "balanced";
@@ -300,7 +303,7 @@ const ProductCardImage = memo(function ProductCardImage({
   const activeSrc = stableImages?.[activeIdx] || stableImages?.[0] || "/img/placeholder.svg";
   const displaySrc = brokenSrcs.has(activeSrc) ? "/img/placeholder.svg" : activeSrc;
   const optimizedDisplaySrc = useMemo(
-    () => getOptimizedImageUrl(displaySrc, { width: 720, quality: 78 }),
+    () => getOptimizedImageUrl(displaySrc, { width: 600, quality: 78 }),
     [displaySrc]
   );
 
@@ -310,8 +313,8 @@ const ProductCardImage = memo(function ProductCardImage({
         if (typeof window === 'undefined') return;
         if (!Array.isArray(stableImages) || stableImages.length <= 1) return;
         if (reduceMotion) return;
-        const nextSrc = getOptimizedImageUrl(stableImages[Math.min(idx + 1, stableImages.length - 1)], { width: 720, quality: 78 });
-        const prevSrc = getOptimizedImageUrl(stableImages[Math.max(idx - 1, 0)], { width: 720, quality: 78 });
+        const nextSrc = getOptimizedImageUrl(stableImages[Math.min(idx + 1, stableImages.length - 1)], { width: 600, quality: 78 });
+        const prevSrc = getOptimizedImageUrl(stableImages[Math.max(idx - 1, 0)], { width: 600, quality: 78 });
         const pool = balancedMotion ? [nextSrc] : [nextSrc, prevSrc];
         pool.forEach((src) => {
           if (!src) return;
@@ -326,9 +329,9 @@ const ProductCardImage = memo(function ProductCardImage({
   return (
     <div
       className="relative w-full aspect-[1/1] sm:aspect-[4/3] bg-white overflow-hidden"
-      style={{ touchAction: isTouchDevice ? touchActionMode : undefined, WebkitUserSelect: 'none', userSelect: 'none' }}
+      style={{ touchAction: isTouchDevice && gestures ? touchActionMode : undefined, WebkitUserSelect: 'none', userSelect: 'none' }}
       onMouseMove={(e) => {
-        if (isTouchDevice) return;
+        if (isTouchDevice || !gestures) return;
         if (!stableImages?.length || stableImages.length === 1) return;
         const rect = (e.currentTarget as HTMLDivElement).getBoundingClientRect();
         const x = e.clientX - rect.left;
@@ -341,14 +344,14 @@ const ProductCardImage = memo(function ProductCardImage({
         setActiveIdx(idx);
       }}
       onMouseLeave={() => {
-        if (isTouchDevice) return;
+        if (isTouchDevice || !gestures) return;
         if (!stableImages?.length || stableImages.length === 1) return;
         if (activeIdx === 0) return;
         setSwipeDir('right');
         setActiveIdx(0);
       }}
       onPointerDown={(e) => {
-        if (!isTouchDevice) return;
+        if (!isTouchDevice || !gestures) return;
         if (e.pointerType !== 'touch' && e.pointerType !== 'pen') return;
         if (!stableImages?.length || stableImages.length === 1) return;
         setTouchActionMode('pan-y');
@@ -367,7 +370,7 @@ const ProductCardImage = memo(function ProductCardImage({
         prefetchAround(activeIdx);
       }}
       onPointerMove={(e) => {
-        if (!isTouchDevice) return;
+        if (!isTouchDevice || !gestures) return;
         const st = swipeStateRef.current;
         if (!st.active) return;
         if (st.pointerId !== null && e.pointerId !== st.pointerId) return;
@@ -477,7 +480,7 @@ const ProductCardImage = memo(function ProductCardImage({
             fill
             unoptimized={shouldBypassNextImageOptimization(optimizedDisplaySrc)}
             className="object-contain"
-            sizes="(max-width: 768px) 50vw, (max-width: 1200px) 25vw, 20vw"
+            sizes="(max-width: 768px) 46vw, (max-width: 1200px) 25vw, 20vw"
             priority={false}
             onError={() => {
               if (!activeSrc || activeSrc === "/img/placeholder.svg") return;
@@ -1608,6 +1611,20 @@ export default function Home({
   // Touch-only: swipe preview on product cards (do not block normal click on desktop)
   const [isTouchDevice, setIsTouchDevice] = useState(false);
   const lastSwipeRef = useRef<{ id: string | null; ts: number }>({ id: null, ts: 0 });
+  // На телефоне подборки — горизонтальные ленты (раньше каждая занимала почти два экрана).
+  const [isNarrow, setIsNarrow] = useState(false);
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mql = window.matchMedia('(max-width: 767px)');
+    const update = () => setIsNarrow(mql.matches);
+    update();
+    try {
+      mql.addEventListener('change', update);
+      return () => mql.removeEventListener('change', update);
+    } catch {
+      return;
+    }
+  }, []);
 
   // Detect touch / coarse pointer (enable swipe preview only there)
   useEffect(() => {
@@ -2089,7 +2106,32 @@ export default function Home({
       </div>
 
       <div className="h-4 sm:h-6" />
-      <Container className="mt-10 pb-14">
+      <Container className="mt-6 pb-14">
+        {/* Категории — главная навигация, сразу под сторис. На телефоне — компактная сетка 3×2. */}
+        <nav aria-label="Категории" className="mb-8 px-3 sm:px-0">
+          <div className="grid grid-cols-3 gap-2 sm:gap-3 xl:grid-cols-6">
+            {HOME_CATEGORY_LINKS.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="group relative min-h-[104px] overflow-hidden rounded-2xl bg-black text-white shadow-sm sm:min-h-[160px] sm:rounded-[26px] sm:shadow-md"
+              >
+                <Image
+                  src={getOptimizedImageUrl(item.image, { width: 480, quality: 72 })}
+                  alt=""
+                  fill
+                  unoptimized
+                  sizes="(max-width: 1280px) 33vw, 17vw"
+                  className="object-cover opacity-80 transition duration-500 group-hover:scale-105 group-hover:opacity-100"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent" />
+                <div className="absolute inset-x-0 bottom-0 p-2.5 sm:p-4">
+                  <h3 className="text-sm font-black tracking-[-0.02em] drop-shadow-lg sm:text-lg">{item.label}</h3>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </nav>
         {/* Как проходит заказ: подлинность, сроки, доставка, возврат */}
         <TrustStrip className="mx-3 mb-10 sm:mx-0" />
         <section className="mb-14 px-3 sm:px-0">
@@ -2208,35 +2250,6 @@ export default function Home({
             ))}
           </div>
 
-          <div className="mt-4 grid gap-3 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-6">
-            {HOME_CATEGORY_LINKS.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`group relative min-h-[160px] overflow-hidden rounded-[26px] shadow-md ${
-                  item.light ? "bg-[#f2f2f4] text-black" : "bg-black text-white"
-                }`}
-              >
-                <Image
-                  src={toProxiedImageUrl(item.image)}
-                  alt=""
-                  fill
-                  sizes="(max-width: 640px) 100vw, (max-width: 1280px) 33vw, 17vw"
-                  className={
-                    item.light
-                      ? "object-contain px-4 pt-3 pb-12 transition duration-500 group-hover:scale-105"
-                      : "object-cover opacity-80 transition duration-500 group-hover:scale-105 group-hover:opacity-100"
-                  }
-                />
-                {!item.light && <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent" />}
-                <div className="absolute inset-x-0 bottom-0 p-4">
-                  <h3 className={`text-lg font-black tracking-[-0.03em] ${item.light ? "" : "drop-shadow-lg"}`}>
-                    {item.label}
-                  </h3>
-                </div>
-              </Link>
-            ))}
-          </div>
         </section>
 
         {/* ── Персонализация: "Снова смотришь" ── */}
@@ -2339,7 +2352,7 @@ export default function Home({
                         className="scroll-mt-[calc(var(--header-h,72px)+16px)] px-3 sm:px-0"
                         style={{ scrollMarginTop: 'calc(var(--header-h,72px) + 16px)' }}
                       >
-                      <div className="mb-3 flex items-baseline justify-between">
+                      <div className="mb-3 flex items-baseline justify-between gap-3">
                         {main === PERSONAL_MIX_KEY ? (
                           <div>
                             <p className="text-[11px] uppercase tracking-[0.12em] text-black/40 font-semibold mb-0.5">Персонально</p>
@@ -2357,6 +2370,14 @@ export default function Home({
                           </div>
                         ) : (
                           <h3 className="text-lg sm:text-xl font-bold">{LABELS[main] ?? main}</h3>
+                        )}
+                        {CATEGORY_PAGE[main] && (
+                          <Link
+                            href={CATEGORY_PAGE[main]}
+                            className="shrink-0 text-sm font-semibold text-black/60 transition hover:text-black md:hidden"
+                          >
+                            Все →
+                          </Link>
                         )}
                         {canShowLess && (
                           <button
@@ -2377,8 +2398,8 @@ export default function Home({
                       </div>
 
                       <motion.div
-                        layout={motionLevel === "full"}
-                        className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-x-3 gap-y-5 sm:gap-4"
+                        layout={motionLevel === "full" && !isNarrow}
+                        className="-mx-3 flex snap-x snap-mandatory scroll-px-3 gap-3 overflow-x-auto overscroll-x-contain px-3 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:px-0 md:grid md:snap-none md:grid-cols-3 md:gap-4 md:overflow-visible md:pb-0 xl:grid-cols-4"
                       >
                         {displayList.map((product: any) => {
                             const imgSrc =
@@ -2551,8 +2572,9 @@ export default function Home({
                             }
                             return (
                               <motion.div
-                                layoutId={`product-card-${product.id}`}
+                                layoutId={isNarrow ? undefined : `product-card-${product.id}`}
                                 key={product.id}
+                                className="w-[44vw] max-w-[230px] shrink-0 snap-start md:w-auto md:max-w-none"
                                 initial={reduceMotion ? false : { opacity: 0, y: 8 }}
                                 animate={{ opacity: 1, y: 0 }}
                                 exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
@@ -2567,7 +2589,7 @@ export default function Home({
                                 <a
                                   id={`product-${product.id}`}
                                   href={productPath({ id: product.id, name: product.name, brand: brandName })}
-                                  className={`group rounded-2xl overflow-hidden bg-white shadow-sm ring-1 transition-transform will-change-transform [contain:content] ${
+                                  className={`group block h-full rounded-2xl overflow-hidden bg-white shadow-sm ring-1 transition-transform will-change-transform [contain:content] ${
                                     isRestoredHomeTarget
                                       ? `ring-[#2563eb]/45 shadow-[0_0_0_7px_rgba(37,99,235,0.18)] ${reduceMotion ? "" : "animate-pulse"}`
                                       : "ring-black/5 hover:ring-black/10 hover:shadow-md hover:-translate-y-0.5"
@@ -2599,6 +2621,7 @@ export default function Home({
                                     isTouchDevice={isTouchDevice}
                                     lastSwipeRef={lastSwipeRef}
                                     motionLevel={motionLevel}
+                                    gestures={!isNarrow}
                                   />
                                   <div className="p-3">
                                     {brandName && (
@@ -2613,7 +2636,7 @@ export default function Home({
                                       <div className="mt-1 text-[12px] font-semibold text-black">{typeLabel}</div>
                                     )}
                                     {descToShow && (
-                                      <p className="text-xs text-gray-500 mt-1 line-clamp-2">{descToShow}</p>
+                                      <p className="mt-1 hidden text-xs text-gray-500 line-clamp-2 md:block">{descToShow}</p>
                                     )}
                                     <div className="mt-2 flex items-baseline gap-2">
                                       {product?.oldPrice &&
@@ -2636,10 +2659,33 @@ export default function Home({
                               </motion.div>
                             );
                           })}
+                        {CATEGORY_PAGE[main] ? (
+                          <Link
+                            href={CATEGORY_PAGE[main]}
+                            className="flex w-[30vw] max-w-[160px] shrink-0 snap-start flex-col items-center justify-center gap-2 rounded-2xl bg-black/[0.04] text-center text-sm font-semibold text-black/70 md:hidden"
+                          >
+                            <span className="grid h-10 w-10 place-items-center rounded-full bg-black text-white" aria-hidden>→</span>
+                            <span>Смотреть все</span>
+                          </Link>
+                        ) : hasMore ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setVisibleByCat((p) => ({
+                                ...p,
+                                [main]: Math.min((p[main] ?? DEFAULT_COUNT) + LOAD_STEP, items.length),
+                              }));
+                            }}
+                            className="flex w-[30vw] max-w-[160px] shrink-0 snap-start flex-col items-center justify-center gap-2 rounded-2xl bg-black/[0.04] text-center text-sm font-semibold text-black/70 md:hidden"
+                          >
+                            <span className="grid h-10 w-10 place-items-center rounded-full bg-black text-white" aria-hidden>＋</span>
+                            <span>Показать ещё</span>
+                          </button>
+                        ) : null}
                       </motion.div>
 
                       {/* У категорий — переход на страницу категории; у подборок — догрузить здесь же */}
-                      <div className="mt-4 flex justify-center">
+                      <div className="mt-4 hidden justify-center md:flex">
                         {CATEGORY_PAGE[main] ? (
                           <Link
                             href={CATEGORY_PAGE[main]}

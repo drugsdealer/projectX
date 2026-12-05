@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { productPath } from "@/lib/product-url";
-import { toProxiedImageUrl } from "@/lib/media";
+import { getOptimizedImageUrl } from "@/lib/media";
 
 const BANNER_PC =
   "https://ik.imagekit.io/qowmy92ny/plp_0_pc_3840_1800.avif";
@@ -74,7 +74,9 @@ function ProductCard({
       >
         {product.imageUrl ? (
           <img
-            src={toProxiedImageUrl(product.imageUrl)}
+            src={getOptimizedImageUrl(product.imageUrl, { width: 360, quality: 78 })}
+            loading="lazy"
+            decoding="async"
             alt={product.name}
             style={{
               width: "100%",
@@ -190,9 +192,11 @@ export default function GentleMonsterBanner({
         }}
       >
         <picture>
-          <source media="(max-width: 768px)" srcSet={toProxiedImageUrl(BANNER_MOB)} />
+          <source media="(max-width: 768px)" srcSet={getOptimizedImageUrl(BANNER_MOB, { width: 828, quality: 70 })} />
           <img
-            src={toProxiedImageUrl(BANNER_PC)}
+            src={getOptimizedImageUrl(BANNER_PC, { width: 1600, quality: 70 })}
+            loading="lazy"
+            decoding="async"
             alt="Gentle Monster 2025 FALL"
             style={{ width: "100%", display: "block", objectFit: "cover" }}
           />

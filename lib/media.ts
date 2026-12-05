@@ -93,6 +93,10 @@ export function imageKitTransform(options: ImageKitTransformOptions = {}) {
 
 export function getOptimizedImageUrl(url?: string | null, options: ImageKitTransformOptions = {}) {
   const src = normalizeMediaUrl(url);
+  // Старые фото на Cloudinary (часть Premium) — тоже нужной ширины и в WebP/AVIF: 250 КБ → ~40 КБ.
+  if (src && options.width && isCloudinaryUrl(src) && !isSvgUrl(src) && src.includes("/image/upload/")) {
+    return toProxiedImageUrl(cloudinaryTransform(src, Math.max(1, Math.round(options.width))));
+  }
   if (!src || !isImageKitUrl(src) || isSvgUrl(src)) return toProxiedImageUrl(src);
 
   try {
