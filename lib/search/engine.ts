@@ -483,6 +483,16 @@ const TYPES: TypeDef[] = [
     subs: ["beanies"], rx: /\b(beanies?|toques?)\b/, related: ["caps", "scarves"],
   },
   {
+    key: "balaclavas", label: "Балаклавы",
+    words: ["балаклав*", "балаклов*", "balaclava*"],
+    subs: ["balaclavas"], rx: /\bbalaclavas?\b/, related: ["beanies"],
+  },
+  {
+    key: "earmuffs", label: "Меховые наушники",
+    words: ["наушник*", "earmuff*"],
+    subs: ["earmuffs"], rx: /\bearmuffs?\b/, related: ["beanies", "gloves"],
+  },
+  {
     key: "caps", label: "Кепки и бейсболки",
     words: ["кепк*", "кепок", "кепоч*", "кепар*", "бейсболк*", "снепбек*", "снэпбек*", "cap", "caps", "snapback*"],
     subs: ["caps"], rx: /\b(caps?|snapbacks?|baseball cap|trucker)\b/, related: ["beanies", "hats"],
@@ -707,11 +717,12 @@ const BRAND_ALIASES: Record<string, string[]> = {
   "off-white": ["офф вайт", "оф вайт", "офвайт", "оффвайт", "офф уайт", "offwhite"],
   moncler: ["монклер", "монклэр", "монклеры", "монклере"],
   "our-legacy": ["аур легаси", "ауэр легаси", "оур легаси"],
+  "moon-boot": ["мун бут", "мун буты", "мунбут", "мунбуты", "луноходы", "луноход", "moonboot"],
 };
 
 // Слова из названий брендов, которые сами по себе бренд не означают.
 const BRAND_TOKEN_STOP = new Set([
-  "white", "off", "paris", "paul", "stone", "louis", "maison", "new", "the", "studios", "studio", "company", "store", "japan", "skate", "co", "system", "tears",
+  "boot", "boots", "moon", "white", "off", "paris", "paul", "stone", "louis", "maison", "new", "the", "studios", "studio", "company", "store", "japan", "skate", "co", "system", "tears",
   "denim", "jack", "tiger", "golden", "chrome", "hell", "gentle", "monster", "polar", "freak", "project",
   "saint", "comme", "des", "face", "era", "air", "kate", "bathing", "official", "wip",
 ]);

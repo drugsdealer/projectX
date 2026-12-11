@@ -496,6 +496,8 @@ function prettySubcategory(raw: string) {
     caps: 'Кепки',
     beanie: 'Шапки',
     beanies: 'Шапки',
+    balaclavas: 'Балаклавы',
+    earmuffs: 'Меховые наушники',
     advent: 'Адвент-календари',
     hat: 'Головные уборы',
     hats: 'Головные уборы',
