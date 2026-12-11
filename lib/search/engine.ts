@@ -592,6 +592,8 @@ const SOFT_HINTS: Array<{ words: string[]; rx: RegExp; weight: number }> = [
   { words: ["камуфляж*", "камо", "милитари", "camo"], rx: /\bcamo\b|камуфляж/, weight: 40 },
   { words: ["вязан*", "knit*"], rx: /\bknit|вязан/, weight: 30 },
   { words: ["платформ*", "platform"], rx: /\bplatform\b|платформ/, weight: 35 },
+  { words: ["клетчат*", "клетк*", "клеточк*", "check", "checked", "plaid", "tartan"], rx: /\b(check|checked|plaid|tartan)\b|клетк|клетчат/, weight: 35 },
+  { words: ["полосат*", "полоск*", "stripe*", "striped"], rx: /\b(stripes?|striped|diag)\b|полос/, weight: 30 },
   { words: ["оверсайз*", "oversize*"], rx: /\boversized?\b|оверсайз/, weight: 25 },
   {
     words: ["зимн*", "тепл*", "утепл*", "winter"],
@@ -697,11 +699,19 @@ const BRAND_ALIASES: Record<string, string[]> = {
   lululemon: ["лулулемон"],
   "miu-miu": ["миу миу", "миумиу"],
   dickies: ["дикис", "дикиз"],
+  "ami-paris": ["ами", "ами париж", "ами пэрис", "ami"],
+  jacquemus: ["жакмюс", "жакмус", "жакемус", "якмус", "жакмюсс"],
+  marni: ["марни"],
+  ganni: ["ганни", "гани"],
+  "paul-smith": ["пол смит", "пол смитт", "пауль смит"],
+  "off-white": ["офф вайт", "оф вайт", "офвайт", "оффвайт", "офф уайт", "offwhite"],
+  moncler: ["монклер", "монклэр", "монклеры", "монклере"],
+  "our-legacy": ["аур легаси", "ауэр легаси", "оур легаси"],
 };
 
 // Слова из названий брендов, которые сами по себе бренд не означают.
 const BRAND_TOKEN_STOP = new Set([
-  "stone", "louis", "maison", "new", "the", "studios", "studio", "company", "store", "japan", "skate", "co", "system", "tears",
+  "white", "off", "paris", "paul", "stone", "louis", "maison", "new", "the", "studios", "studio", "company", "store", "japan", "skate", "co", "system", "tears",
   "denim", "jack", "tiger", "golden", "chrome", "hell", "gentle", "monster", "polar", "freak", "project",
   "saint", "comme", "des", "face", "era", "air", "kate", "bathing", "official", "wip",
 ]);
@@ -811,7 +821,8 @@ export function buildSearchCatalog(products: RawSearchProduct[], brands: RawSear
       raw: p,
       nameN,
       typeText: `${nameN} ${rawSubN} ${sub ?? ""}`.trim(),
-      attrText: `${nameN} ${colorN}`.trim(),
+      // «Off-White» — название бренда, а не белый цвет.
+      attrText: `${nameN.replace(/\boff white\b/g, "offwhite")} ${colorN}`.trim(),
       words,
       descWords,
       brandIds: [p.brandId, ...collabIds].filter((x): x is number => typeof x === "number" && Number.isFinite(x)),
