@@ -10,7 +10,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useUser } from '@/user/UserContext';
 import { getOrCreateEventsSessionId, trackShopEvent } from '@/lib/events-client';
-import { shouldBypassNextImageOptimization, toProxiedImageUrl } from '@/lib/media';
+import { getOptimizedImageUrl, shouldBypassNextImageOptimization, toProxiedImageUrl } from '@/lib/media';
 import { productPath } from '@/lib/product-url';
 import { canUseOptionalClientData } from '@/lib/privacy-consent';
 import { COMPANY } from '@/lib/company';
@@ -52,29 +52,40 @@ function formatFoundCount(n: number) {
 
 const ResultGrid = memo(function ResultGrid({ items }: { items: ResultItem[] }) {
   return (
-    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-      {items.map((p) => (
-        <Link
-          key={p.id}
-          href={productPath({ id: p.id, name: p.name, brandName: p.brandName })}
-          className="group rounded-2xl border border-black/10 bg-white hover:shadow-[0_20px_60px_rgba(0,0,0,0.08)] transition overflow-hidden"
-        >
-          <div className="aspect-[4/5] bg-black/[0.03] relative">
-            {p.imageUrl ? (
-              <Image src={toProxiedImageUrl(p.imageUrl)} alt={p.name} fill sizes="(max-width: 768px) 50vw, 25vw" unoptimized={shouldBypassNextImageOptimization(p.imageUrl)} className="object-cover group-hover:scale-[1.03] transition" />
-            ) : null}
-          </div>
-          <div className="p-3">
-            {p.brandName ? <div className="text-[11px] text-black/55">{p.brandName}</div> : null}
-            <div className="mt-1 text-sm font-semibold leading-snug line-clamp-2">{p.name}</div>
-            {typeof p.price === 'number' && p.price > 0 ? (
-              <div className="mt-2 text-sm font-bold">от {p.price.toLocaleString('ru-RU')} ₽</div>
-            ) : (
-              <div className="mt-2 text-xs text-black/50">Цена по запросу</div>
-            )}
-          </div>
-        </Link>
-      ))}
+    // Компактная сетка: на компьютере до 6 карточек в ряд, фото целиком (раньше 4 огромные обрезанные).
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6">
+      {items.map((p) => {
+        const src = p.imageUrl ? getOptimizedImageUrl(p.imageUrl, { width: 480, quality: 78 }) : null;
+        return (
+          <Link
+            key={p.id}
+            href={productPath({ id: p.id, name: p.name, brandName: p.brandName })}
+            className="group overflow-hidden rounded-2xl border border-black/10 bg-white transition hover:shadow-[0_12px_32px_rgba(0,0,0,0.08)]"
+          >
+            <div className="relative aspect-square bg-white">
+              {src ? (
+                <Image
+                  src={src}
+                  alt={p.name}
+                  fill
+                  sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 18vw"
+                  unoptimized={shouldBypassNextImageOptimization(src)}
+                  className="object-contain p-3 transition group-hover:scale-[1.03]"
+                />
+              ) : null}
+            </div>
+            <div className="px-3 pb-3 pt-1">
+              {p.brandName ? <div className="truncate text-[11px] text-black/50">{p.brandName}</div> : null}
+              <div className="mt-0.5 line-clamp-2 text-[13px] font-semibold leading-snug">{p.name}</div>
+              {typeof p.price === 'number' && p.price > 0 ? (
+                <div className="mt-1.5 text-[13px] font-bold">от {p.price.toLocaleString('ru-RU')} ₽</div>
+              ) : (
+                <div className="mt-1.5 text-xs text-black/50">Цена по запросу</div>
+              )}
+            </div>
+          </Link>
+        );
+      })}
     </div>
   );
 });
@@ -1537,10 +1548,10 @@ export default function SearchPage() {
             {errorMsg ? (
               <div className="rounded-3xl border border-black/10 p-4 sm:p-6 text-sm text-black/60">{errorMsg}</div>
             ) : loading ? (
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6">
                 {Array.from({ length: 12 }).map((_, i) => (
                   <div key={i} className="rounded-2xl border border-black/10 overflow-hidden">
-                    <div className="aspect-[4/5] bg-black/[0.04] animate-pulse" />
+                    <div className="aspect-square bg-black/[0.04] animate-pulse" />
                     <div className="p-3">
                       <div className="h-3 w-20 bg-black/[0.06] rounded animate-pulse" />
                       <div className="mt-2 h-4 w-40 bg-black/[0.06] rounded animate-pulse" />
