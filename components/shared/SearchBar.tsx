@@ -9,7 +9,7 @@ import { Search, X, Clock, TrendingUp } from "lucide-react";
 import { useAutocomplete } from "@/hooks/useAutocomplete";
 import { cn } from "@/lib/utils";
 import { productPath } from "@/lib/product-url";
-import { toProxiedImageUrl } from "@/lib/media";
+import { getOptimizedImageUrl, shouldBypassNextImageOptimization } from "@/lib/media";
 
 const HISTORY_KEY = "searchHistory.v1";
 const POPULAR = ["Yeezy", "Supreme", "Nike Dunk", "New Balance 990", "Adidas Campus"];
@@ -17,6 +17,27 @@ const POPULAR = ["Yeezy", "Supreme", "Nike Dunk", "New Balance 990", "Adidas Cam
 interface Props {
   /** True when the header is transparent (homepage, scrolled to top) */
   isTransparent?: boolean;
+}
+
+// Миниатюра в подсказках: фото целиком на белой плитке (раньше обрезалось), у бренда — логотип.
+export function SuggestThumb({ src, alt, fallback, logo = false }: { src?: string | null; alt: string; fallback?: string; logo?: boolean }) {
+  const url = src ? getOptimizedImageUrl(src, { width: 112, quality: 80 }) : null;
+  return (
+    <div className="relative grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-lg border border-black/10 bg-white">
+      {url ? (
+        <Image
+          src={url}
+          alt={alt}
+          fill
+          sizes="40px"
+          unoptimized={shouldBypassNextImageOptimization(url)}
+          className={logo ? "object-contain p-1.5" : "object-contain p-0.5"}
+        />
+      ) : (
+        <span className="text-[11px] font-bold text-black/35">{fallback ?? ""}</span>
+      )}
+    </div>
+  );
 }
 
 export function SearchBar({ isTransparent = false }: Props) {
@@ -195,9 +216,7 @@ export function SearchBar({ isTransparent = false }: Props) {
                     }}
                     className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left hover:bg-black/5 transition"
                   >
-                    <div className="w-8 h-8 rounded-lg bg-black/6 flex items-center justify-center shrink-0 text-[10px] font-bold text-black/30">
-                      B
-                    </div>
+                    <SuggestThumb src={b.logoUrl} alt={b.name} fallback={b.name.slice(0, 1).toUpperCase()} logo />
                     <div>
                       <div className="text-sm font-semibold">{b.name}</div>
                       <div className="text-xs text-black/40">Бренд</div>
@@ -216,19 +235,7 @@ export function SearchBar({ isTransparent = false }: Props) {
                     }}
                     className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left hover:bg-black/5 transition"
                   >
-                    <div className="w-8 h-8 rounded-lg overflow-hidden bg-black/5 shrink-0">
-                      {p.imageUrl ? (
-                        <Image
-                          src={toProxiedImageUrl(p.imageUrl)}
-                          alt={p.name}
-                          width={32}
-                          height={32}
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <div className="w-full h-full" />
-                      )}
-                    </div>
+                    <SuggestThumb src={p.imageUrl} alt={p.name} />
                     <div className="min-w-0 flex-1">
                       <div className="text-sm line-clamp-1">{p.name}</div>
                       <div className="text-xs text-black/40">

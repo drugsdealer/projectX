@@ -42,7 +42,7 @@ export async function GET(req: NextRequest) {
     const brands = brandRows
       .filter((b, i) => brandRows.findIndex((x) => x.id === b.id) === i)
       .slice(0, 3)
-      .map((b) => ({ name: b.name, slug: b.slug }));
+      .map((b) => ({ name: b.name, slug: b.slug, logoUrl: b.logoUrl ?? null }));
 
     const suggestions: Array<{ label: string; query: string }> = [];
     if (result.corrected) suggestions.push({ label: `Искать: ${result.corrected}`, query: result.corrected });

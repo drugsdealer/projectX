@@ -14,7 +14,7 @@ import { useDiscount } from "@/context/DiscountContext";
 import { usePathname, useRouter } from "next/navigation";
 import { useUser } from "@/user/UserContext";
 import { useAutocomplete } from "@/hooks/useAutocomplete";
-import { SearchBar } from "./SearchBar";
+import { SearchBar, SuggestThumb } from "./SearchBar";
 import { productPath } from "@/lib/product-url";
 import { toProxiedImageUrl } from "@/lib/media";
 
@@ -639,8 +639,7 @@ useLayoutEffect(() => {
                             isStageMode ? "hover:bg-white/5" : "hover:bg-black/5"
                           )}
                         >
-                          <div className={cn("w-8 h-8 rounded-lg flex items-center justify-center shrink-0 text-[10px] font-bold",
-                            isStageMode ? "bg-white/10 text-white/40" : "bg-black/6 text-black/30")}>B</div>
+                          <SuggestThumb src={b.logoUrl} alt={b.name} fallback={b.name.slice(0, 1).toUpperCase()} logo />
                           <div>
                             <div className="text-sm font-semibold">{b.name}</div>
                             <div className="text-xs opacity-40">Бренд</div>
@@ -656,12 +655,7 @@ useLayoutEffect(() => {
                             isStageMode ? "hover:bg-white/5" : "hover:bg-black/5"
                           )}
                         >
-                          <div className="w-9 h-9 rounded-lg overflow-hidden bg-black/5 shrink-0">
-                            {p.imageUrl
-                              ? <Image src={toProxiedImageUrl(p.imageUrl)} alt={p.name} width={36} height={36} className="w-full h-full object-cover" />
-                              : <div className="w-full h-full" />
-                            }
-                          </div>
+                          <SuggestThumb src={p.imageUrl} alt={p.name} />
                           <div className="min-w-0">
                             <div className="text-sm line-clamp-1">{p.name}</div>
                             {p.price != null && (

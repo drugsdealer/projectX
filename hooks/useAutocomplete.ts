@@ -13,6 +13,7 @@ export type AcProduct = {
 export type AcBrand = {
   name: string;
   slug: string;
+  logoUrl?: string | null;
 };
 
 export type AcSuggestion = {
