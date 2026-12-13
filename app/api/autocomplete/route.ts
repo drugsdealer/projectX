@@ -49,7 +49,7 @@ export async function GET(req: NextRequest) {
     if (!result.items.length && result.related.length && result.note) {
       suggestions.push({ label: `${result.note} Показать похожее`, query: q });
     }
-    if (!products.length) suggestions.push({ label: `Все результаты для «${q}»`, query: q });
+    // «Все результаты для …» в подсказках уже есть отдельной строкой внизу — не дублируем.
 
     return NextResponse.json({ products, brands, suggestions }, { headers: CACHE_HEADERS });
   } catch {
